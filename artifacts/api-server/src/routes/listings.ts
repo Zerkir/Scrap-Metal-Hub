@@ -14,7 +14,7 @@ import {
   GetMyListingsResponse,
   GetMySellerSummaryResponse,
 } from "@workspace/api-zod";
-import { requireAuth, requireTrader, type AuthenticatedRequest } from "../middlewares/requireAuth";
+import { requireAuth, requireSeller, type AuthenticatedRequest } from "../middlewares/requireAuth";
 import { checkAndFailExpiredAllocations } from "../lib/deadlineCheck";
 import { allocationsTable } from "@workspace/db";
 import { inArray, sql } from "drizzle-orm";
@@ -37,7 +37,7 @@ function mapListing(l: typeof listingsTable.$inferSelect, sellerName: string) {
   };
 }
 
-router.get("/my/listings", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/listings", requireAuth, requireSeller, async (req, res): Promise<void> => {
   await checkAndFailExpiredAllocations();
   const authReq = req as AuthenticatedRequest;
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, authReq.userId));
@@ -48,7 +48,7 @@ router.get("/my/listings", requireAuth, requireTrader, async (req, res): Promise
   res.json(GetMyListingsResponse.parse(listings.map((l) => mapListing(l, user?.name ?? ""))));
 });
 
-router.post("/my/listings", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.post("/my/listings", requireAuth, requireSeller, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const parsed = CreateListingBody.safeParse(req.body);
   if (!parsed.success) {
@@ -88,7 +88,7 @@ router.post("/my/listings", requireAuth, requireTrader, async (req, res): Promis
   res.status(201).json(CreateListingResponse.parse(mapListing(listing, user?.name ?? "")));
 });
 
-router.get("/my/listings/:id", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/listings/:id", requireAuth, requireSeller, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = GetMyListingParams.safeParse({ id: parseInt(raw, 10) });
@@ -104,7 +104,7 @@ router.get("/my/listings/:id", requireAuth, requireTrader, async (req, res): Pro
   res.json(GetMyListingResponse.parse(mapListing(listing, user?.name ?? "")));
 });
 
-router.patch("/my/listings/:id", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.patch("/my/listings/:id", requireAuth, requireSeller, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = UpdateListingParams.safeParse({ id: parseInt(raw, 10) });
@@ -136,7 +136,7 @@ router.patch("/my/listings/:id", requireAuth, requireTrader, async (req, res): P
   res.json(UpdateListingResponse.parse(mapListing(updated, user?.name ?? "")));
 });
 
-router.post("/my/listings/:id/close", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.post("/my/listings/:id/close", requireAuth, requireSeller, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = CloseListingParams.safeParse({ id: parseInt(raw, 10) });
@@ -158,7 +158,7 @@ router.post("/my/listings/:id/close", requireAuth, requireTrader, async (req, re
   res.json(CloseListingResponse.parse(mapListing(updated, user?.name ?? "")));
 });
 
-router.get("/my/seller-summary", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/seller-summary", requireAuth, requireSeller, async (req, res): Promise<void> => {
   await checkAndFailExpiredAllocations();
   const authReq = req as AuthenticatedRequest;
 

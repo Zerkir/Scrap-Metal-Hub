@@ -705,6 +705,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/AdminSeller"
 
+  /admin/users/{id}/role:
+    patch:
+      operationId: adminChangeUserRole
+      tags: [admin]
+      summary: Change a user's buyer/seller role (admin-only; the only way to move a user between terminals after onboarding)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserRoleChange"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+
   /admin/disputes:
     get:
       operationId: adminListDisputes
@@ -1449,6 +1474,30 @@ components:
         blacklisted:
           type: boolean
       required: [blacklisted]
+
+    AdminUserRoleChange:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [buyer, seller]
+      required: [role]
+
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, name, email, role, createdAt]
 
     AdminSummary:
       type: object

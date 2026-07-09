@@ -754,6 +754,26 @@ export const AdminToggleBlacklistResponse = zod.object({
 
 
 /**
+ * @summary Change a user's buyer/seller role (admin-only; the only way to move a user between terminals after onboarding)
+ */
+export const AdminChangeUserRoleParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AdminChangeUserRoleBody = zod.object({
+  "role": zod.enum(['buyer', 'seller'])
+})
+
+export const AdminChangeUserRoleResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+
+
+/**
  * @summary Get all disputed allocations awaiting resolution
  */
 export const AdminListDisputesResponseItem = zod.object({

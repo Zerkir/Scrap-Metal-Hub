@@ -284,6 +284,26 @@ export interface BlacklistToggle {
   blacklisted: boolean;
 }
 
+export type AdminUserRoleChangeRole = typeof AdminUserRoleChangeRole[keyof typeof AdminUserRoleChangeRole];
+
+
+export const AdminUserRoleChangeRole = {
+  buyer: 'buyer',
+  seller: 'seller',
+} as const;
+
+export interface AdminUserRoleChange {
+  role: AdminUserRoleChangeRole;
+}
+
+export interface AdminUser {
+  id: number;
+  name: string;
+  email: string;
+  role: string | null;
+  createdAt: string;
+}
+
 export interface AdminSummary {
   totalSellers: number;
   blacklistedSellers: number;

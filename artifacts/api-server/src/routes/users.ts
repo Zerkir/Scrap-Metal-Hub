@@ -41,6 +41,17 @@ router.patch("/me", requireAuth, async (req, res): Promise<void> => {
       res.status(403).json({ error: "Cannot self-assign admin role" });
       return;
     }
+
+    // Role is a one-time choice made during onboarding. Once set, a user is
+    // permanently locked to that terminal (buyer or seller) — only an admin
+    // can change it afterwards, via /admin/users/:id/role.
+    if (authReq.userRole !== null) {
+      res.status(403).json({
+        error: "Role is already set and cannot be changed. Contact an admin to switch terminals.",
+      });
+      return;
+    }
+
     updateData.role = parsed.data.role;
     // If becoming a seller, provision a seller profile if not already present
     if (parsed.data.role === "seller") {

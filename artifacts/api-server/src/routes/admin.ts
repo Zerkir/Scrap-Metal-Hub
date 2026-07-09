@@ -19,6 +19,9 @@ import {
   AdminResolveDisputeResponse,
   AdminGetSummaryResponse,
   AdminGetMarketOverviewResponse,
+  AdminChangeUserRoleParams,
+  AdminChangeUserRoleBody,
+  AdminChangeUserRoleResponse,
 } from "@workspace/api-zod";
 import { requireAdminSession } from "../middlewares/requireAdminSession";
 import { checkAndFailExpiredAllocations } from "../lib/deadlineCheck";
@@ -142,6 +145,52 @@ router.patch("/admin/sellers/:id/blacklist", async (req, res): Promise<void> => 
       totalListings: listings.length,
       openListings: listings.filter((l) => l.status === "open").length,
       createdAt: user?.createdAt instanceof Date ? user.createdAt.toISOString() : String(user?.createdAt ?? ""),
+    }),
+  );
+});
+
+// Admin-only: change a user's buyer/seller role. This is the ONLY way to
+// move a user between terminals after onboarding — users can never
+// self-switch (see PATCH /me, which rejects role changes once set).
+router.patch("/admin/users/:id/role", async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = AdminChangeUserRoleParams.safeParse({ id: parseInt(raw, 10) });
+  if (!params.success) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const parsed = AdminChangeUserRoleBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+
+  const [existing] = await db.select().from(usersTable).where(eq(usersTable.id, params.data.id));
+  if (!existing) { res.status(404).json({ error: "User not found" }); return; }
+  if (existing.role === "admin") {
+    res.status(403).json({ error: "Cannot change an admin's role" });
+    return;
+  }
+
+  const [updated] = await db
+    .update(usersTable)
+    .set({ role: parsed.data.role })
+    .where(eq(usersTable.id, params.data.id))
+    .returning();
+
+  // Provision a seller profile if the user is now a seller and doesn't have one.
+  if (parsed.data.role === "seller") {
+    const [profile] = await db
+      .select()
+      .from(sellerProfilesTable)
+      .where(eq(sellerProfilesTable.userId, updated.id));
+    if (!profile) {
+      await db.insert(sellerProfilesTable).values({ userId: updated.id });
+    }
+  }
+
+  res.json(
+    AdminChangeUserRoleResponse.parse({
+      id: updated.id,
+      name: updated.name,
+      email: updated.email,
+      role: updated.role,
+      createdAt: updated.createdAt instanceof Date ? updated.createdAt.toISOString() : updated.createdAt,
     }),
   );
 });

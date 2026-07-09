@@ -23,7 +23,7 @@ import {
   CheckDemandLiveAllocationsResponse,
   GetMyBuyerSummaryResponse,
 } from "@workspace/api-zod";
-import { requireAuth, requireTrader, type AuthenticatedRequest } from "../middlewares/requireAuth";
+import { requireAuth, requireBuyer, type AuthenticatedRequest } from "../middlewares/requireAuth";
 import { checkAndFailExpiredAllocations } from "../lib/deadlineCheck";
 import { notifyUser } from "../lib/notify";
 
@@ -46,7 +46,7 @@ function mapDemand(d: typeof demandsTable.$inferSelect) {
   };
 }
 
-router.get("/my/demands", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/demands", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   await checkAndFailExpiredAllocations();
   const authReq = req as AuthenticatedRequest;
   const demands = await db
@@ -56,7 +56,7 @@ router.get("/my/demands", requireAuth, requireTrader, async (req, res): Promise<
   res.json(GetMyDemandsResponse.parse(demands.map(mapDemand)));
 });
 
-router.post("/my/demands", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.post("/my/demands", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const parsed = CreateDemandBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
@@ -111,7 +111,7 @@ router.post("/my/demands", requireAuth, requireTrader, async (req, res): Promise
   res.status(201).json(CreateDemandResponse.parse(mapDemand(demand)));
 });
 
-router.get("/my/demands/:id", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/demands/:id", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = GetMyDemandParams.safeParse({ id: parseInt(raw, 10) });
@@ -126,7 +126,7 @@ router.get("/my/demands/:id", requireAuth, requireTrader, async (req, res): Prom
   res.json(GetMyDemandResponse.parse(mapDemand(demand)));
 });
 
-router.delete("/my/demands/:id", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.delete("/my/demands/:id", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = DeleteDemandParams.safeParse({ id: parseInt(raw, 10) });
@@ -177,7 +177,7 @@ router.delete("/my/demands/:id", requireAuth, requireTrader, async (req, res): P
   res.json(DeleteDemandResponse.parse({ deleted: true, cancelledAllocations, refundedAmount }));
 });
 
-router.get("/my/demands/:id/check-live-allocations", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/demands/:id/check-live-allocations", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = CheckDemandLiveAllocationsParams.safeParse({ id: parseInt(raw, 10) });
@@ -204,7 +204,7 @@ router.get("/my/demands/:id/check-live-allocations", requireAuth, requireTrader,
   );
 });
 
-router.get("/my/demands/:id/matches", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/demands/:id/matches", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = GetDemandMatchesParams.safeParse({ id: parseInt(raw, 10) });
@@ -256,7 +256,7 @@ router.get("/my/demands/:id/matches", requireAuth, requireTrader, async (req, re
   res.json(GetDemandMatchesResponse.parse(matches));
 });
 
-router.get("/my/buyer-summary", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/buyer-summary", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   await checkAndFailExpiredAllocations();
   const authReq = req as AuthenticatedRequest;
 

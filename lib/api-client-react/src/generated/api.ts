@@ -28,6 +28,8 @@ import type {
   AdminOtpRequestResult,
   AdminSeller,
   AdminSummary,
+  AdminUser,
+  AdminUserRoleChange,
   Allocation,
   AllocationDetail,
   AllocationInput,
@@ -2790,6 +2792,77 @@ export const useAdminToggleBlacklist = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAdminToggleBlacklistMutationOptions(options));
+    }
+
+export const getAdminChangeUserRoleUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/users/${id}/role`
+}
+
+/**
+ * @summary Change a user's buyer/seller role (admin-only; the only way to move a user between terminals after onboarding)
+ */
+export const adminChangeUserRole = async (id: number,
+    adminUserRoleChange: AdminUserRoleChange, options?: RequestInit): Promise<AdminUser> => {
+
+  return customFetch<AdminUser>(getAdminChangeUserRoleUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(adminUserRoleChange)
+  }
+);}
+
+
+
+
+export const getAdminChangeUserRoleMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminChangeUserRole>>, TError,{id: number;data: BodyType<AdminUserRoleChange>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminChangeUserRole>>, TError,{id: number;data: BodyType<AdminUserRoleChange>}, TContext> => {
+
+const mutationKey = ['adminChangeUserRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminChangeUserRole>>, {id: number;data: BodyType<AdminUserRoleChange>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminChangeUserRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminChangeUserRoleMutationResult = NonNullable<Awaited<ReturnType<typeof adminChangeUserRole>>>
+    export type AdminChangeUserRoleMutationBody = BodyType<AdminUserRoleChange>
+    export type AdminChangeUserRoleMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Change a user's buyer/seller role (admin-only; the only way to move a user between terminals after onboarding)
+ */
+export const useAdminChangeUserRole = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminChangeUserRole>>, TError,{id: number;data: BodyType<AdminUserRoleChange>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminChangeUserRole>>,
+        TError,
+        {id: number;data: BodyType<AdminUserRoleChange>},
+        TContext
+      > => {
+      return useMutation(getAdminChangeUserRoleMutationOptions(options));
     }
 
 export const getAdminListDisputesUrl = () => {

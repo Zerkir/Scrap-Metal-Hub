@@ -128,20 +128,25 @@ function ClerkQueryClientCacheInvalidator() {
  * Guards a route by checking:
  *   1. User is signed in (Clerk handles redirect to /sign-in if not).
  *   2. User has completed onboarding (has a DB role).
- *   3. If allowedRoles is ['admin'], user must be admin.
- *   4. Admin users are redirected away from buyer/seller routes to /admin.
- *
- * Buyer↔Seller routes have NO allowedRoles restriction — any non-admin user
- * who has finished onboarding can visit either terminal.
+ *   3. The route's terminal (buyer or seller) matches the user's permanent
+ *      DB role — role is a one-time onboarding choice, never user-switchable,
+ *      so a buyer can never open /seller/* and vice versa. Mismatches are
+ *      redirected to the user's own terminal, not just soft-hidden in the UI.
  */
-function RoleGuard({ component: Component }: { component: React.ComponentType }) {
+function RoleGuard({
+  component: Component,
+  terminal,
+}: {
+  component: React.ComponentType;
+  terminal: ActiveRole;
+}) {
   const { data: user, isLoading } = useGetMe();
   const { activeRole, setActiveRole } = useActiveRole();
 
-  // Initialise activeRole from the user's DB role on first load if the URL
-  // didn't already tell us which terminal we're in (e.g. landing at "/").
+  // Active terminal always mirrors the user's permanent DB role — it is
+  // never derived from the URL, so it can't be flipped by navigation.
   useEffect(() => {
-    if (!activeRole && user?.role && (user.role === "buyer" || user.role === "seller")) {
+    if (user?.role && (user.role === "buyer" || user.role === "seller") && activeRole !== user.role) {
       setActiveRole(user.role as ActiveRole);
     }
   }, [user?.role, activeRole, setActiveRole]);
@@ -165,14 +170,24 @@ function RoleGuard({ component: Component }: { component: React.ComponentType })
   // Must complete onboarding first.
   if (!user.role) return <Redirect to="/onboarding" />;
 
+  // Locked to the terminal matching the DB role — redirect away from the
+  // other terminal instead of rendering it.
+  if (user.role !== terminal) return <Redirect to={`/${user.role}`} />;
+
   return <Component />;
 }
 
-function ProtectedRoute({ component }: { component: React.ComponentType }) {
+function ProtectedRoute({
+  component,
+  terminal,
+}: {
+  component: React.ComponentType;
+  terminal: ActiveRole;
+}) {
   return (
     <>
       <Show when="signed-in">
-        <RoleGuard component={component} />
+        <RoleGuard component={component} terminal={terminal} />
       </Show>
       <Show when="signed-out">
         <Redirect to="/sign-in" />
@@ -209,16 +224,16 @@ function ClerkProviderWithRoutes() {
                 <Show when="signed-out"><Redirect to="/sign-in" /></Show>
               </Route>
 
-              {/* Buyer terminal — accessible to any non-admin user */}
-              <Route path="/buyer" component={() => <ProtectedRoute component={BuyerDashboard} />} />
-              <Route path="/buyer/demands/new" component={() => <ProtectedRoute component={NewDemand} />} />
-              <Route path="/buyer/demands/:id" component={() => <ProtectedRoute component={DemandDetail} />} />
-              <Route path="/buyer/allocations" component={() => <ProtectedRoute component={BuyerAllocations} />} />
+              {/* Buyer terminal — locked to users whose permanent DB role is "buyer" */}
+              <Route path="/buyer" component={() => <ProtectedRoute component={BuyerDashboard} terminal="buyer" />} />
+              <Route path="/buyer/demands/new" component={() => <ProtectedRoute component={NewDemand} terminal="buyer" />} />
+              <Route path="/buyer/demands/:id" component={() => <ProtectedRoute component={DemandDetail} terminal="buyer" />} />
+              <Route path="/buyer/allocations" component={() => <ProtectedRoute component={BuyerAllocations} terminal="buyer" />} />
 
-              {/* Seller terminal — accessible to any non-admin user */}
-              <Route path="/seller" component={() => <ProtectedRoute component={SellerDashboard} />} />
-              <Route path="/seller/listings/new" component={() => <ProtectedRoute component={NewListing} />} />
-              <Route path="/seller/listings/:id" component={() => <ProtectedRoute component={ListingDetail} />} />
+              {/* Seller terminal — locked to users whose permanent DB role is "seller" */}
+              <Route path="/seller" component={() => <ProtectedRoute component={SellerDashboard} terminal="seller" />} />
+              <Route path="/seller/listings/new" component={() => <ProtectedRoute component={NewListing} terminal="seller" />} />
+              <Route path="/seller/listings/:id" component={() => <ProtectedRoute component={ListingDetail} terminal="seller" />} />
 
               {/* Founder-only admin — hidden, unlinked, gated by a separate
                   email-OTP session, never by Clerk. */}

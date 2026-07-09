@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useLocation } from "wouter";
 import { useGetMe, useAdminAuthLogout, useAdminAuthMe } from "@workspace/api-client-react";
 import { useClerk } from "@clerk/react";
-import { LogOut, LayoutDashboard, FileText, Anchor, User, ArrowLeftRight, Globe } from "lucide-react";
+import { LogOut, LayoutDashboard, FileText, Anchor, User, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useActiveRole } from "@/contexts/ActiveRoleContext";
 import { useAdminMode, type AdminMode } from "@/contexts/AdminModeContext";
@@ -134,7 +134,7 @@ function TraderAppLayout({ children, title }: LayoutProps) {
   const [location] = useLocation();
   const { data: user } = useGetMe();
   const { signOut } = useClerk();
-  const { activeRole, switchRole } = useActiveRole();
+  const { activeRole } = useActiveRole();
 
   // Nav items are driven by the active terminal, not the DB role.
   const getNavItems = () => {
@@ -157,13 +157,9 @@ function TraderAppLayout({ children, title }: LayoutProps) {
   const navItems = getNavItems();
 
   // The role badge shows which terminal is currently active.
+  // Role is a permanent, one-time choice made at onboarding — there is no
+  // self-service switch. Only an admin can move a user between terminals.
   const displayRole = activeRole ?? user?.role ?? "GUEST";
-
-  // Show the terminal switch only for non-admin users.
-  const canSwitchTerminal = user?.role !== "admin" && activeRole !== null;
-  const targetRole = activeRole === "buyer" ? "seller" : "buyer";
-  const switchLabel =
-    activeRole === "buyer" ? "Switch to Seller Terminal" : "Switch to Buyer Terminal";
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row font-sans">
@@ -218,18 +214,6 @@ function TraderAppLayout({ children, title }: LayoutProps) {
 
         {/* Bottom actions */}
         <div className="p-4 border-t border-sidebar-border flex flex-col gap-1">
-          {/* Terminal switch */}
-          {canSwitchTerminal && (
-            <Button
-              variant="ghost"
-              className="w-full justify-start text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-none h-10 px-3 border border-transparent hover:border-primary/30 transition-colors"
-              onClick={() => switchRole(targetRole)}
-            >
-              <ArrowLeftRight className="w-4 h-4 mr-2 shrink-0" />
-              <span className="font-mono text-xs uppercase tracking-wider truncate">{switchLabel}</span>
-            </Button>
-          )}
-
           {/* Sign out */}
           <Button
             variant="ghost"

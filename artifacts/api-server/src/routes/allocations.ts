@@ -25,7 +25,7 @@ import {
   CancelAllocationParams,
   CancelAllocationResponse,
 } from "@workspace/api-zod";
-import { requireAuth, requireTrader, type AuthenticatedRequest } from "../middlewares/requireAuth";
+import { requireAuth, requireBuyer, requireSeller, type AuthenticatedRequest } from "../middlewares/requireAuth";
 import { checkAndFailExpiredAllocations } from "../lib/deadlineCheck";
 
 const router: IRouter = Router();
@@ -92,7 +92,7 @@ async function mapAllocDetail(a: typeof allocationsTable.$inferSelect) {
 }
 
 // ─── CREATE ALLOCATION (fully atomic with row-level locking) ───
-router.post("/allocations", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.post("/allocations", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const parsed = CreateAllocationBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
@@ -231,7 +231,7 @@ router.post("/allocations", requireAuth, requireTrader, async (req, res): Promis
 });
 
 // ─── GET BUYER'S ALLOCATIONS ───
-router.get("/my/allocations", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/allocations", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   await checkAndFailExpiredAllocations();
   const authReq = req as AuthenticatedRequest;
   const demands = await db.select().from(demandsTable).where(eq(demandsTable.buyerId, authReq.userId));
@@ -244,7 +244,7 @@ router.get("/my/allocations", requireAuth, requireTrader, async (req, res): Prom
 });
 
 // ─── FUND ESCROW (reserved → escrowed) ───
-router.post("/allocations/:id/escrow", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.post("/allocations/:id/escrow", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = FundEscrowParams.safeParse({ id: parseInt(raw, 10) });
@@ -262,7 +262,7 @@ router.post("/allocations/:id/escrow", requireAuth, requireTrader, async (req, r
 });
 
 // ─── MARK SHIPPED (escrowed → shipped) ───
-router.post("/allocations/:id/ship", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.post("/allocations/:id/ship", requireAuth, requireSeller, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = MarkShippedParams.safeParse({ id: parseInt(raw, 10) });
@@ -280,7 +280,7 @@ router.post("/allocations/:id/ship", requireAuth, requireTrader, async (req, res
 });
 
 // ─── CONFIRM RECEIPT (shipped → completed) ───
-router.post("/allocations/:id/confirm", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.post("/allocations/:id/confirm", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = ConfirmReceiptParams.safeParse({ id: parseInt(raw, 10) });
@@ -328,7 +328,7 @@ router.post("/allocations/:id/dispute", requireAuth, async (req, res): Promise<v
 });
 
 // ─── CANCEL ALLOCATION (pre-escrow only, atomic) ───
-router.post("/allocations/:id/cancel", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.post("/allocations/:id/cancel", requireAuth, requireBuyer, async (req, res): Promise<void> => {
   const authReq = req as AuthenticatedRequest;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = CancelAllocationParams.safeParse({ id: parseInt(raw, 10) });
@@ -405,7 +405,7 @@ router.post("/allocations/:id/cancel", requireAuth, requireTrader, async (req, r
 });
 
 // ─── SELLER'S INCOMING ALLOCATIONS ───
-router.get("/my/seller/allocations", requireAuth, requireTrader, async (req, res): Promise<void> => {
+router.get("/my/seller/allocations", requireAuth, requireSeller, async (req, res): Promise<void> => {
   await checkAndFailExpiredAllocations();
   const authReq = req as AuthenticatedRequest;
   const listings = await db.select().from(listingsTable).where(eq(listingsTable.sellerId, authReq.userId));
