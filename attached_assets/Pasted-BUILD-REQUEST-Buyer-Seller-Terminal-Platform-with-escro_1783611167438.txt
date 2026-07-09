@@ -1,0 +1,127 @@
+BUILD REQUEST — Buyer/Seller Terminal Platform (with escrow payments and founder-only 
+three-mode admin access)
+
+═══════════════════════════════════════════
+CORE STRUCTURE
+═══════════════════════════════════════════
+
+Every visitor who registers must choose ONE role at signup: Buyer or Seller. This choice 
+is permanent and enforced server-side — not a toggle, not editable after registration.
+
+Enforce one-account-per-identity using a unique key at signup (GST number, PAN, or verified 
+phone number — pick one and require it). This prevents a Seller from creating a second 
+account as a Buyer to see competitor pricing, which would break the entire model.
+
+Once logged in, a normal user sees ONLY their role's terminal. A Seller never sees Buyer 
+features. A Buyer never sees Seller features. There is no in-app way for a normal user to 
+switch roles or see the other terminal, ever, under any circumstance.
+
+═══════════════════════════════════════════
+SELLER TERMINAL (free, no subscription)
+═══════════════════════════════════════════
+Design for a non-technical user — simple, large tap targets, minimal text, WhatsApp-level 
+simplicity, not an enterprise dashboard.
+
+1. Simple listing flow: material category, grade (picker/dropdown, not free text), weight, 
+   photo upload, pickup location (auto-detect or manual pin drop)
+2. Instant estimated value: as soon as material/grade/weight is entered, show an estimated 
+   ₹ value pulled from the reference pricing engine (do NOT show any other seller's actual 
+   listed price — only the reference/benchmark estimate)
+3. Anonymized demand counter: "X buyers currently active for [material] near you" — number 
+   only, no buyer identity, no buyer pricing
+4. Photo-based grade-assist: basic visual reference guide shown during listing to help the 
+   seller self-classify grade correctly (e.g. show reference images for Millberry vs. mixed 
+   copper, HMS vs. Turnings)
+5. Own transaction history only: seller can view their own past listings, statuses, and 
+   outcomes — never another seller's data, never aggregated market data
+6. WhatsApp/SMS push notification when a buyer's requirement matches their listing
+7. Transaction status visible on every active listing: "Payment Held" / "Released to You" / 
+   "Refunded to Buyer" (see escrow section below)
+
+DO NOT include: price trend history, market-wide pricing views, regional heatmaps, or any 
+aggregated data about other sellers. This tier is intentionally information-limited by 
+design.
+
+═══════════════════════════════════════════
+BUYER TERMINAL (paid subscription required)
+═══════════════════════════════════════════
+
+1. Skew/median distribution graph: for a selected material+grade, show a chart of where 
+   the majority of active seller listings are clustered by price
+2. Full seller price visibility: buyer can see actual listed prices from individual sellers 
+   (sellers themselves cannot see each other's prices — this asymmetry is intentional)
+3. Historical price trend line: 30/60/90-day price history per material/grade (builds from 
+   accumulated platform transaction data over time — will start empty and populate as real 
+   transactions occur)
+4. Requirement broadcast / reverse RFQ: buyer posts "need X tonnes of [material/grade], 
+   willing to pay up to ₹Y/kg, within Z km" — automatically matched and pushed to relevant 
+   sellers
+5. Anonymized competing-buyer density: "X other buyers actively sourcing [material] in 
+   this region" — number only, no buyer identity shown to other buyers
+6. Price alert thresholds: buyer sets a target price per material/grade/region, gets 
+   notified when the average seller-listed price crosses that threshold
+7. Bulk export / API access as a higher subscription tier: CSV export or simple API feed 
+   of current listings for buyers running larger procurement operations
+8. Transaction status visible on every active deal: "Payment Held" / "Released" / 
+   "Refunded" — same status system as the seller side
+
+DO NOT include a regional supply heatmap on the buyer terminal — this data exists only 
+in the admin terminal (see below).
+
+═══════════════════════════════════════════
+ESCROW / PAYMENT FLOW
+═══════════════════════════════════════════
+
+Do NOT hold customer funds directly in the platform's own bank account — this requires 
+RBI Payment Aggregator authorization in India. Integrate with an already-licensed Payment 
+Aggregator providing escrow/nodal account and split-payment functionality — Razorpay Route 
+or Cashfree Payments (either acceptable; flag which requires less setup complexity).
+
+Flow:
+- Buyer pays into the PA's escrow/nodal account when a deal is confirmed
+- Release to seller and refund to buyer are both admin-triggered actions (see admin 
+  terminal below) at this stage — do not build automatic release/refund logic yet
+- Every transaction shows status: Payment Held / Released to Seller / Refunded to Buyer, 
+  visible on both the buyer's and seller's view of that specific transaction
+- Commission (1% buyer + 1% seller, or as configured) is deducted automatically as part of 
+  the release step via the PA's split-payment functionality
+
+═══════════════════════════════════════════
+ADMIN ACCESS — FOUNDER ONLY, THREE-MODE SWITCHER
+═══════════════════════════════════════════
+
+CRITICAL: this must be a completely separate, secured access path — NOT a role flag, 
+checkbox, or toggle inside the normal user account system. It must not be visible, 
+discoverable, or reachable by any registered Buyer or Seller account, regardless of how 
+they navigate the app.
+
+Requirements:
+- A separate admin login route (e.g. /admin, not linked from any public page or nav menu)
+- A single hardcoded admin identity, authenticated independently from the regular 
+  buyer/seller login system — store admin credentials as a Replit Secret, not in the 
+  regular user database
+- Once authenticated, the admin has THREE view modes, switchable at will:
+
+  MODE 1 — Buyer view: operate exactly as a Buyer terminal user would see it
+  MODE 2 — Seller view: operate exactly as a Seller terminal user would see it
+  MODE 3 — Full transparency ("God mode"): every anonymized element in Modes 1 and 2 is 
+           de-anonymized. Specifically:
+           - Buyer names/identities are visible (not just "X buyers active")
+           - Seller names/identities are visible alongside their listed prices (not just 
+             the buyer-side price list without seller identity, if that's how it's built)
+           - Regional supply heatmap (by seller location) is visible here only
+           - All transaction statuses, all held/released/refunded funds, across every 
+             active and past deal on the platform, visible in one place
+           - This is the only mode where buyer-side and seller-side data appear 
+             side-by-side, unredacted, simultaneously
+
+- Mode-switching must be checked server-side on every request — do not rely on a 
+  client-side flag or hidden UI element that could be exposed via browser inspection
+- Regular users who register normally (buyer or seller) must have zero access to any 
+  admin mode, zero visibility that these modes exist, and no in-app path that leads to them
+- Use a separate admin login form — not the same form used for regular buyer/seller 
+  accounts
+
+Build and test this admin separation FIRST, before building out the rest of the buyer/
+seller features. Confirm explicitly that a regular registered test account (both a buyer 
+and a seller) cannot reach any admin mode through any URL, button, or exposed API endpoint.

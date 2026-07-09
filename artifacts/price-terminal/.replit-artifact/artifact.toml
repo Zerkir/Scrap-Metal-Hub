@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/price-terminal/"
-title = "MetalX Price Terminal"
+title = "Side Project pricing terminal"
 version = "1.0.0"
 id = "artifacts/price-terminal"
 router = "path"
