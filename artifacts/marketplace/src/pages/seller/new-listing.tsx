@@ -12,6 +12,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { addDays, format } from "date-fns";
+import { ValuationEstimate } from "@/components/market/ValuationEstimate";
+import { ActivityCounter } from "@/components/market/ActivityCounter";
+import { GradeGuide } from "@/components/market/GradeGuide";
+import { useWatch } from "react-hook-form";
 
 const formSchema = z.object({
   material: z.string().min(2, "Material name is required"),
@@ -37,6 +41,10 @@ export default function NewListing() {
       availableUntil: format(addDays(new Date(), 30), "yyyy-MM-dd'T'HH:mm"),
     },
   });
+
+  const watchedMaterial = useWatch({ control: form.control, name: "material" });
+  const watchedGrade = useWatch({ control: form.control, name: "grade" });
+  const watchedQuantity = useWatch({ control: form.control, name: "quantityTons" });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     createListing.mutate({ data: { ...values, availableUntil: new Date(values.availableUntil).toISOString() } }, {
@@ -77,6 +85,8 @@ export default function NewListing() {
           <CardContent className="pt-6">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <GradeGuide />
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <FormField
                     control={form.control}
@@ -137,6 +147,9 @@ export default function NewListing() {
                     )}
                   />
                 </div>
+
+                <ValuationEstimate material={watchedMaterial ?? ""} grade={watchedGrade ?? ""} quantityTons={watchedQuantity ?? 0} />
+                <ActivityCounter material={watchedMaterial ?? ""} side="buyers" label="buyers currently active for this material near you" />
 
                 <FormField
                   control={form.control}

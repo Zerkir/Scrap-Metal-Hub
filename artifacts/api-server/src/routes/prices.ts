@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, ptMaterials, ptNonFerrousConfig, ptFerrousConfig, ptPriceHistory } from "@workspace/db";
-import { eq, and, gte, desc, asc } from "drizzle-orm";
+import { eq, and, gte, desc, asc, ilike } from "drizzle-orm";
+import { GetPriceEstimateQueryParams } from "@workspace/api-zod";
+import { requireAuth, requireTrader } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -360,6 +362,66 @@ router.get("/prices/:city/current", async (req, res): Promise<void> => {
   }
 
   res.json(priceRows);
+});
+
+// ─── GET /prices/estimate ───────────────────────────────────────────────────
+// Live reference-price valuation for a seller creating a listing. Always
+// derived from the price-terminal's own reference config — never from
+// another seller's actual ask price.
+router.get("/prices/estimate", requireAuth, requireTrader, async (req, res): Promise<void> => {
+  const parsed = GetPriceEstimateQueryParams.safeParse(req.query);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const { material, grade, quantityTons, city } = parsed.data;
+  const resolvedCity = city ?? "Hyderabad";
+
+  const [mat] = await db
+    .select()
+    .from(ptMaterials)
+    .where(and(eq(ptMaterials.active, true), ilike(ptMaterials.name, `%${material}%`)))
+    .limit(1);
+
+  if (!mat) {
+    res.status(404).json({ error: `No reference pricing found for material "${material}"` });
+    return;
+  }
+
+  const [forex, lme] = await Promise.all([getUsdInrRate(), getLmeRates()]);
+  let rateInrPerKg: number;
+
+  if (mat.type === "non_ferrous") {
+    const [config] = await db
+      .select()
+      .from(ptNonFerrousConfig)
+      .where(and(eq(ptNonFerrousConfig.materialId, mat.id), eq(ptNonFerrousConfig.city, resolvedCity)));
+    if (!config) { res.status(404).json({ error: `No reference pricing configured for "${mat.name}" in ${resolvedCity}` }); return; }
+    const lmePriceUsd = lme.rates[mat.name] ?? 0;
+    const baseRateInr = (lmePriceUsd * forex.usdInr) / 1000;
+    rateInrPerKg = baseRateInr * parseFloat(config.gradeDiscountFactor) + parseFloat(config.localAdjustmentInr);
+  } else {
+    const [config] = await db
+      .select()
+      .from(ptFerrousConfig)
+      .where(and(eq(ptFerrousConfig.materialId, mat.id), eq(ptFerrousConfig.city, resolvedCity)));
+    if (!config) { res.status(404).json({ error: `No reference pricing configured for "${mat.name}" in ${resolvedCity}` }); return; }
+    rateInrPerKg =
+      parseFloat(config.mandiReferenceRateInr) +
+      parseFloat(config.gradeSpreadInr) +
+      parseFloat(config.ifDemandPremiumInr) -
+      parseFloat(config.logisticsCostInr);
+  }
+
+  const estimatedRatePerTon = parseFloat((rateInrPerKg * 1000).toFixed(2));
+  const estimatedTotalValue = parseFloat((estimatedRatePerTon * quantityTons).toFixed(2));
+
+  res.json({
+    material,
+    grade,
+    quantityTons,
+    estimatedRatePerTon,
+    estimatedTotalValue,
+    city: resolvedCity,
+    source: `price-terminal reference (${mat.name}, ${resolvedCity})`,
+  });
 });
 
 // ─── GET /prices/:materialId/history/:city/:days ─────────────────────────────

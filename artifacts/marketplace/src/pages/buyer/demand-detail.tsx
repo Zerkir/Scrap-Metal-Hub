@@ -30,6 +30,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { PriceDistributionChart } from "@/components/market/PriceDistributionChart";
+import { PriceTrendChart } from "@/components/market/PriceTrendChart";
+import { PriceAlertPanel } from "@/components/market/PriceAlertPanel";
 
 export default function DemandDetail() {
   const [, params] = useRoute("/buyer/demands/:id");
@@ -219,7 +222,13 @@ export default function DemandDetail() {
 
         {/* Right Column: Market Matches */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center gap-2 pb-2 border-b border-border">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <PriceDistributionChart material={demand.material} grade={demand.grade} />
+            <PriceAlertPanel material={demand.material} grade={demand.grade} />
+          </div>
+          <PriceTrendChart material={demand.material} grade={demand.grade} />
+
+          <div className="flex items-center gap-2 pb-2 border-b border-border pt-2">
             <Activity className="h-5 w-5 text-primary" />
             <h2 className="text-xl font-semibold font-mono uppercase tracking-tight">Market Book</h2>
           </div>

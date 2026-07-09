@@ -39,9 +39,14 @@ import type {
   DemandInput,
   DisputeInput,
   DisputeResolution,
+  ExportListingsParams,
   FerrousConfig,
   FerrousConfigUpdate,
   ForexRate,
+  GetMarketActivityParams,
+  GetPriceDistributionParams,
+  GetPriceEstimateParams,
+  GetPriceTrendParams,
   HealthStatus,
   Listing,
   ListingInput,
@@ -50,10 +55,17 @@ import type {
   LiveAllocationCheck,
   LmeRates,
   MandiRateUpdate,
+  MarketActivity,
   NonFerrousConfig,
   NonFerrousConfigUpdate,
+  NotificationItem,
+  PriceAlert,
+  PriceAlertInput,
+  PriceDistribution,
+  PriceEstimate,
   PriceHistoryPoint,
   PriceRow,
+  PriceTrendPoint,
   PtMaterial,
   SellerProfile,
   SellerSummary,
@@ -1433,6 +1445,706 @@ export function useGetMyBuyerSummary<TData = Awaited<ReturnType<typeof getMyBuye
 
 
 
+
+export const getGetMarketActivityUrl = (params: GetMarketActivityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/market/activity?${stringifiedParams}` : `/api/market/activity`
+}
+
+/**
+ * @summary Anonymized count of other active buyers/sellers for a material (no identities)
+ */
+export const getMarketActivity = async (params: GetMarketActivityParams, options?: RequestInit): Promise<MarketActivity> => {
+
+  return customFetch<MarketActivity>(getGetMarketActivityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketActivityQueryKey = (params?: GetMarketActivityParams,) => {
+    return [
+    `/api/market/activity`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMarketActivityQueryOptions = <TData = Awaited<ReturnType<typeof getMarketActivity>>, TError = ErrorType<unknown>>(params: GetMarketActivityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketActivity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarketActivityQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketActivity>>> = ({ signal }) => getMarketActivity(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketActivity>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarketActivityQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketActivity>>>
+export type GetMarketActivityQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Anonymized count of other active buyers/sellers for a material (no identities)
+ */
+
+export function useGetMarketActivity<TData = Awaited<ReturnType<typeof getMarketActivity>>, TError = ErrorType<unknown>>(
+ params: GetMarketActivityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketActivity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarketActivityQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPriceDistributionUrl = (params: GetPriceDistributionParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/market/price-distribution?${stringifiedParams}` : `/api/market/price-distribution`
+}
+
+/**
+ * @summary Distribution of open seller listing ask prices for a material+grade (buyer view)
+ */
+export const getPriceDistribution = async (params: GetPriceDistributionParams, options?: RequestInit): Promise<PriceDistribution> => {
+
+  return customFetch<PriceDistribution>(getGetPriceDistributionUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPriceDistributionQueryKey = (params?: GetPriceDistributionParams,) => {
+    return [
+    `/api/market/price-distribution`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPriceDistributionQueryOptions = <TData = Awaited<ReturnType<typeof getPriceDistribution>>, TError = ErrorType<unknown>>(params: GetPriceDistributionParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPriceDistribution>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPriceDistributionQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPriceDistribution>>> = ({ signal }) => getPriceDistribution(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPriceDistribution>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPriceDistributionQueryResult = NonNullable<Awaited<ReturnType<typeof getPriceDistribution>>>
+export type GetPriceDistributionQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Distribution of open seller listing ask prices for a material+grade (buyer view)
+ */
+
+export function useGetPriceDistribution<TData = Awaited<ReturnType<typeof getPriceDistribution>>, TError = ErrorType<unknown>>(
+ params: GetPriceDistributionParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPriceDistribution>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPriceDistributionQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPriceTrendUrl = (params: GetPriceTrendParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/market/price-trend?${stringifiedParams}` : `/api/market/price-trend`
+}
+
+/**
+ * @summary Historical average allocation price per day for a material+grade over N days (empty until real transactions accumulate)
+ */
+export const getPriceTrend = async (params: GetPriceTrendParams, options?: RequestInit): Promise<PriceTrendPoint[]> => {
+
+  return customFetch<PriceTrendPoint[]>(getGetPriceTrendUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPriceTrendQueryKey = (params?: GetPriceTrendParams,) => {
+    return [
+    `/api/market/price-trend`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPriceTrendQueryOptions = <TData = Awaited<ReturnType<typeof getPriceTrend>>, TError = ErrorType<unknown>>(params: GetPriceTrendParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPriceTrend>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPriceTrendQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPriceTrend>>> = ({ signal }) => getPriceTrend(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPriceTrend>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPriceTrendQueryResult = NonNullable<Awaited<ReturnType<typeof getPriceTrend>>>
+export type GetPriceTrendQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Historical average allocation price per day for a material+grade over N days (empty until real transactions accumulate)
+ */
+
+export function useGetPriceTrend<TData = Awaited<ReturnType<typeof getPriceTrend>>, TError = ErrorType<unknown>>(
+ params: GetPriceTrendParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPriceTrend>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPriceTrendQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getExportListingsUrl = (params?: ExportListingsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/listings/export?${stringifiedParams}` : `/api/listings/export`
+}
+
+/**
+ * @summary Bulk export of current open listings (buyer tooling)
+ */
+export const exportListings = async (params?: ExportListingsParams, options?: RequestInit): Promise<Listing[]> => {
+
+  return customFetch<Listing[]>(getExportListingsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportListingsQueryKey = (params?: ExportListingsParams,) => {
+    return [
+    `/api/listings/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportListingsQueryOptions = <TData = Awaited<ReturnType<typeof exportListings>>, TError = ErrorType<unknown>>(params?: ExportListingsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportListings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportListingsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportListings>>> = ({ signal }) => exportListings(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportListings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportListingsQueryResult = NonNullable<Awaited<ReturnType<typeof exportListings>>>
+export type ExportListingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Bulk export of current open listings (buyer tooling)
+ */
+
+export function useExportListings<TData = Awaited<ReturnType<typeof exportListings>>, TError = ErrorType<unknown>>(
+ params?: ExportListingsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportListings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportListingsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMyPriceAlertsUrl = () => {
+
+
+
+
+  return `/api/my/price-alerts`
+}
+
+/**
+ * @summary Get current buyer's price alerts
+ */
+export const getMyPriceAlerts = async ( options?: RequestInit): Promise<PriceAlert[]> => {
+
+  return customFetch<PriceAlert[]>(getGetMyPriceAlertsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyPriceAlertsQueryKey = () => {
+    return [
+    `/api/my/price-alerts`
+    ] as const;
+    }
+
+
+export const getGetMyPriceAlertsQueryOptions = <TData = Awaited<ReturnType<typeof getMyPriceAlerts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyPriceAlerts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyPriceAlertsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyPriceAlerts>>> = ({ signal }) => getMyPriceAlerts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyPriceAlerts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyPriceAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyPriceAlerts>>>
+export type GetMyPriceAlertsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get current buyer's price alerts
+ */
+
+export function useGetMyPriceAlerts<TData = Awaited<ReturnType<typeof getMyPriceAlerts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyPriceAlerts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyPriceAlertsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePriceAlertUrl = () => {
+
+
+
+
+  return `/api/my/price-alerts`
+}
+
+/**
+ * @summary Create a price alert for a material+grade
+ */
+export const createPriceAlert = async (priceAlertInput: PriceAlertInput, options?: RequestInit): Promise<PriceAlert> => {
+
+  return customFetch<PriceAlert>(getCreatePriceAlertUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(priceAlertInput)
+  }
+);}
+
+
+
+
+export const getCreatePriceAlertMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceAlert>>, TError,{data: BodyType<PriceAlertInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPriceAlert>>, TError,{data: BodyType<PriceAlertInput>}, TContext> => {
+
+const mutationKey = ['createPriceAlert'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPriceAlert>>, {data: BodyType<PriceAlertInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPriceAlert(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePriceAlertMutationResult = NonNullable<Awaited<ReturnType<typeof createPriceAlert>>>
+    export type CreatePriceAlertMutationBody = BodyType<PriceAlertInput>
+    export type CreatePriceAlertMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a price alert for a material+grade
+ */
+export const useCreatePriceAlert = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceAlert>>, TError,{data: BodyType<PriceAlertInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPriceAlert>>,
+        TError,
+        {data: BodyType<PriceAlertInput>},
+        TContext
+      > => {
+      return useMutation(getCreatePriceAlertMutationOptions(options));
+    }
+
+export const getDeletePriceAlertUrl = (id: number,) => {
+
+
+
+
+  return `/api/my/price-alerts/${id}`
+}
+
+/**
+ * @summary Delete a price alert
+ */
+export const deletePriceAlert = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeletePriceAlertUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeletePriceAlertMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePriceAlert>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePriceAlert>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deletePriceAlert'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePriceAlert>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deletePriceAlert(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePriceAlertMutationResult = NonNullable<Awaited<ReturnType<typeof deletePriceAlert>>>
+
+    export type DeletePriceAlertMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a price alert
+ */
+export const useDeletePriceAlert = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePriceAlert>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deletePriceAlert>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeletePriceAlertMutationOptions(options));
+    }
+
+export const getGetMyNotificationsUrl = () => {
+
+
+
+
+  return `/api/my/notifications`
+}
+
+/**
+ * @summary Get current user's notifications (newest first)
+ */
+export const getMyNotifications = async ( options?: RequestInit): Promise<NotificationItem[]> => {
+
+  return customFetch<NotificationItem[]>(getGetMyNotificationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyNotificationsQueryKey = () => {
+    return [
+    `/api/my/notifications`
+    ] as const;
+    }
+
+
+export const getGetMyNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof getMyNotifications>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyNotificationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyNotifications>>> = ({ signal }) => getMyNotifications({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyNotifications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyNotifications>>>
+export type GetMyNotificationsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get current user's notifications (newest first)
+ */
+
+export function useGetMyNotifications<TData = Awaited<ReturnType<typeof getMyNotifications>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyNotificationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getMarkNotificationReadUrl = (id: number,) => {
+
+
+
+
+  return `/api/my/notifications/${id}/read`
+}
+
+/**
+ * @summary Mark a notification as read
+ */
+export const markNotificationRead = async (id: number, options?: RequestInit): Promise<NotificationItem> => {
+
+  return customFetch<NotificationItem>(getMarkNotificationReadUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getMarkNotificationReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markNotificationRead>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markNotificationRead>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['markNotificationRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markNotificationRead>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  markNotificationRead(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkNotificationReadMutationResult = NonNullable<Awaited<ReturnType<typeof markNotificationRead>>>
+
+    export type MarkNotificationReadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Mark a notification as read
+ */
+export const useMarkNotificationRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markNotificationRead>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markNotificationRead>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getMarkNotificationReadMutationOptions(options));
+    }
 
 export const getCreateAllocationUrl = () => {
 
@@ -2905,6 +3617,90 @@ export function useGetPriceHistory<TData = Awaited<ReturnType<typeof getPriceHis
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetPriceHistoryQueryOptions(materialId,city,days,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPriceEstimateUrl = (params: GetPriceEstimateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/prices/estimate?${stringifiedParams}` : `/api/prices/estimate`
+}
+
+/**
+ * @summary Live reference-price valuation estimate for a material/grade/weight (used while creating a listing; never another seller's actual ask)
+ */
+export const getPriceEstimate = async (params: GetPriceEstimateParams, options?: RequestInit): Promise<PriceEstimate> => {
+
+  return customFetch<PriceEstimate>(getGetPriceEstimateUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPriceEstimateQueryKey = (params?: GetPriceEstimateParams,) => {
+    return [
+    `/api/prices/estimate`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPriceEstimateQueryOptions = <TData = Awaited<ReturnType<typeof getPriceEstimate>>, TError = ErrorType<unknown>>(params: GetPriceEstimateParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPriceEstimate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPriceEstimateQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPriceEstimate>>> = ({ signal }) => getPriceEstimate(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPriceEstimate>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPriceEstimateQueryResult = NonNullable<Awaited<ReturnType<typeof getPriceEstimate>>>
+export type GetPriceEstimateQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Live reference-price valuation estimate for a material/grade/weight (used while creating a listing; never another seller's actual ask)
+ */
+
+export function useGetPriceEstimate<TData = Awaited<ReturnType<typeof getPriceEstimate>>, TError = ErrorType<unknown>>(
+ params: GetPriceEstimateParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPriceEstimate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPriceEstimateQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

@@ -25,6 +25,7 @@ import {
 } from "@workspace/api-zod";
 import { requireAuth, requireTrader, type AuthenticatedRequest } from "../middlewares/requireAuth";
 import { checkAndFailExpiredAllocations } from "../lib/deadlineCheck";
+import { notifyUser } from "../lib/notify";
 
 const router: IRouter = Router();
 
@@ -73,6 +74,39 @@ router.post("/my/demands", requireAuth, requireTrader, async (req, res): Promise
       maxPricePerTon: d.maxPricePerTon.toString(),
     })
     .returning();
+
+  // Reverse-RFQ broadcast: push a match notification to every open seller
+  // listing that already satisfies this demand, instead of waiting for the
+  // seller to happen to check the "Market Book" later.
+  const matchingListings = await db
+    .select()
+    .from(listingsTable)
+    .where(
+      and(
+        eq(listingsTable.status, "open"),
+        eq(listingsTable.material, demand.material),
+        eq(listingsTable.grade, demand.grade),
+        lte(listingsTable.askPricePerTon, demand.maxPricePerTon),
+      ),
+    );
+
+  const blacklistedProfiles = await db
+    .select()
+    .from(sellerProfilesTable)
+    .where(eq(sellerProfilesTable.blacklisted, true));
+  const blacklistedIds = new Set(blacklistedProfiles.map((p) => p.userId));
+
+  for (const listing of matchingListings) {
+    if (blacklistedIds.has(listing.sellerId)) continue;
+    if (parseFloat(listing.remainingQuantityTons) <= 0) continue;
+    await notifyUser({
+      userId: listing.sellerId,
+      type: "demand_match",
+      title: `New buyer demand matches your listing (${demand.material}, ${demand.grade})`,
+      message: `A buyer wants ${d.quantityNeededTons}t of ${demand.material} (${demand.grade}) at up to ₹${d.maxPricePerTon}/ton — your listing #${listing.id} qualifies.`,
+      meta: { demandId: demand.id, listingId: listing.id },
+    });
+  }
 
   res.status(201).json(CreateDemandResponse.parse(mapDemand(demand)));
 });

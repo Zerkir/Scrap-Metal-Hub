@@ -1,3 +1,4 @@
 - [Orval hook query options need queryKey cast](orval-tanstack-v5-query-options.md) — passing `{ query: { refetchInterval } }` to generated hooks fails typecheck under TanStack Query v5; needs `as any` cast.
 - [TS project references need rebuild after schema changes](ts-project-references-stale-build.md) — adding exports to a referenced lib package (e.g. `@workspace/db`) can typecheck-fail in consumers until the lib's `.tsbuildinfo`/dist is rebuilt.
 - [Admin role assignment pattern](admin-role-assignment-pattern.md) — admin role is never self-assignable via API; must be set out-of-band directly in DB, and all admin routes must require it explicitly.
+- [MetalX buyer/seller asymmetry](marketplace-buyer-seller-asymmetry.md) — market-data endpoints returning other users' rows need `requireBuyer`/`requireSeller`, not the broad ownership-scoped `requireTrader`.

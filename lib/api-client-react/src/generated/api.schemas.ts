@@ -495,6 +495,85 @@ export interface LmeRates {
   updatedAt: string;
 }
 
+export interface PriceEstimate {
+  material: string;
+  grade: string;
+  quantityTons: number;
+  estimatedRatePerTon: number;
+  estimatedTotalValue: number;
+  city: string;
+  /** Always derived from price-terminal reference pricing, never another seller's ask */
+  source: string;
+}
+
+export type MarketActivitySide = typeof MarketActivitySide[keyof typeof MarketActivitySide];
+
+
+export const MarketActivitySide = {
+  buyers: 'buyers',
+  sellers: 'sellers',
+} as const;
+
+export interface MarketActivity {
+  material: string;
+  side: MarketActivitySide;
+  count: number;
+}
+
+export interface PriceDistribution {
+  material: string;
+  grade: string;
+  count: number;
+  minPricePerTon: number;
+  maxPricePerTon: number;
+  medianPricePerTon: number;
+  avgPricePerTon: number;
+  prices: number[];
+}
+
+export interface PriceTrendPoint {
+  date: string;
+  avgPricePerTon: number;
+  allocationCount: number;
+}
+
+export interface PriceAlert {
+  id: number;
+  buyerId: number;
+  material: string;
+  grade: string;
+  targetPricePerTon: number;
+  triggered: boolean;
+  createdAt: string;
+}
+
+export interface PriceAlertInput {
+  material: string;
+  grade: string;
+  targetPricePerTon: number;
+}
+
+export type NotificationItemType = typeof NotificationItemType[keyof typeof NotificationItemType];
+
+
+export const NotificationItemType = {
+  demand_match: 'demand_match',
+  price_alert: 'price_alert',
+} as const;
+
+export type NotificationItemMeta = { [key: string]: unknown } | null;
+
+export interface NotificationItem {
+  id: number;
+  userId: number;
+  type: NotificationItemType;
+  title: string;
+  message: string;
+  meta?: NotificationItemMeta;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface NonFerrousConfig {
   id: number;
   materialId: number;
@@ -540,6 +619,37 @@ export interface MandiRateUpdate {
   mandiReferenceRateInr: number;
 }
 
+export type GetMarketActivityParams = {
+material: string;
+/**
+ * Which side to count — "buyers" (for sellers to see demand) or "sellers" (for buyers to see supply)
+ */
+side: GetMarketActivitySide;
+};
+
+export type GetMarketActivitySide = typeof GetMarketActivitySide[keyof typeof GetMarketActivitySide];
+
+
+export const GetMarketActivitySide = {
+  buyers: 'buyers',
+  sellers: 'sellers',
+} as const;
+
+export type GetPriceDistributionParams = {
+material: string;
+grade: string;
+};
+
+export type GetPriceTrendParams = {
+material: string;
+grade: string;
+days?: number;
+};
+
+export type ExportListingsParams = {
+material?: string;
+};
+
 export type AdminGetMarketOverviewParams = {
 mode?: AdminGetMarketOverviewMode;
 };
@@ -552,4 +662,11 @@ export const AdminGetMarketOverviewMode = {
   seller: 'seller',
   god: 'god',
 } as const;
+
+export type GetPriceEstimateParams = {
+material: string;
+grade: string;
+quantityTons: number;
+city?: string;
+};
 

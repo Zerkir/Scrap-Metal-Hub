@@ -26,6 +26,8 @@ tags:
     description: Price terminal — live calculated rates
   - name: price-admin
     description: Price terminal admin configuration
+  - name: market
+    description: Marketplace terminal extras — activity counters, price distribution/trend, alerts, notifications, exports
 
 paths:
   /healthz:
@@ -340,6 +342,191 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BuyerSummary"
+
+  # ─────────── MARKET (buyer/seller terminal extras) ───────────
+  /market/activity:
+    get:
+      operationId: getMarketActivity
+      tags: [market]
+      summary: Anonymized count of other active buyers/sellers for a material (no identities)
+      parameters:
+        - name: material
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: side
+          in: query
+          required: true
+          description: Which side to count — "buyers" (for sellers to see demand) or "sellers" (for buyers to see supply)
+          schema:
+            type: string
+            enum: [buyers, sellers]
+      responses:
+        "200":
+          description: Anonymized activity count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketActivity"
+
+  /market/price-distribution:
+    get:
+      operationId: getPriceDistribution
+      tags: [market]
+      summary: Distribution of open seller listing ask prices for a material+grade (buyer view)
+      parameters:
+        - name: material
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: grade
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Price distribution stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceDistribution"
+
+  /market/price-trend:
+    get:
+      operationId: getPriceTrend
+      tags: [market]
+      summary: Historical average allocation price per day for a material+grade over N days (empty until real transactions accumulate)
+      parameters:
+        - name: material
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: grade
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Daily average allocation price points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceTrendPoint"
+
+  /listings/export:
+    get:
+      operationId: exportListings
+      tags: [market]
+      summary: Bulk export of current open listings (buyer tooling)
+      parameters:
+        - name: material
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Open listings for export
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+  /my/price-alerts:
+    get:
+      operationId: getMyPriceAlerts
+      tags: [market]
+      summary: Get current buyer's price alerts
+      responses:
+        "200":
+          description: Price alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceAlert"
+    post:
+      operationId: createPriceAlert
+      tags: [market]
+      summary: Create a price alert for a material+grade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceAlertInput"
+      responses:
+        "201":
+          description: Created price alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceAlert"
+
+  /my/price-alerts/{id}:
+    delete:
+      operationId: deletePriceAlert
+      tags: [market]
+      summary: Delete a price alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /my/notifications:
+    get:
+      operationId: getMyNotifications
+      tags: [market]
+      summary: Get current user's notifications (newest first)
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationItem"
+
+  /my/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [market]
+      summary: Mark a notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationItem"
 
   # ─────────── ALLOCATIONS ───────────
   /allocations:
@@ -726,6 +913,40 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PriceHistoryPoint"
+
+  /prices/estimate:
+    get:
+      operationId: getPriceEstimate
+      tags: [prices]
+      summary: Live reference-price valuation estimate for a material/grade/weight (used while creating a listing; never another seller's actual ask)
+      parameters:
+        - name: material
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: grade
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: quantityTons
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Estimated valuation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceEstimate"
 
   /prices/forex:
     get:
@@ -1469,6 +1690,127 @@ components:
         updatedAt:
           type: string
       required: [source, isMock, rates, updatedAt]
+
+    PriceEstimate:
+      type: object
+      properties:
+        material:
+          type: string
+        grade:
+          type: string
+        quantityTons:
+          type: number
+        estimatedRatePerTon:
+          type: number
+        estimatedTotalValue:
+          type: number
+        city:
+          type: string
+        source:
+          type: string
+          description: Always derived from price-terminal reference pricing, never another seller's ask
+      required: [material, grade, quantityTons, estimatedRatePerTon, estimatedTotalValue, city, source]
+
+    # ─── MARKET (buyer/seller terminal extras) ───
+    MarketActivity:
+      type: object
+      properties:
+        material:
+          type: string
+        side:
+          type: string
+          enum: [buyers, sellers]
+        count:
+          type: integer
+      required: [material, side, count]
+
+    PriceDistribution:
+      type: object
+      properties:
+        material:
+          type: string
+        grade:
+          type: string
+        count:
+          type: integer
+        minPricePerTon:
+          type: number
+        maxPricePerTon:
+          type: number
+        medianPricePerTon:
+          type: number
+        avgPricePerTon:
+          type: number
+        prices:
+          type: array
+          items:
+            type: number
+      required: [material, grade, count, minPricePerTon, maxPricePerTon, medianPricePerTon, avgPricePerTon, prices]
+
+    PriceTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        avgPricePerTon:
+          type: number
+        allocationCount:
+          type: integer
+      required: [date, avgPricePerTon, allocationCount]
+
+    PriceAlert:
+      type: object
+      properties:
+        id:
+          type: integer
+        buyerId:
+          type: integer
+        material:
+          type: string
+        grade:
+          type: string
+        targetPricePerTon:
+          type: number
+        triggered:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, buyerId, material, grade, targetPricePerTon, triggered, createdAt]
+
+    PriceAlertInput:
+      type: object
+      properties:
+        material:
+          type: string
+        grade:
+          type: string
+        targetPricePerTon:
+          type: number
+      required: [material, grade, targetPricePerTon]
+
+    NotificationItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [demand_match, price_alert]
+        title:
+          type: string
+        message:
+          type: string
+        meta:
+          type: object
+          additionalProperties: true
+          nullable: true
+        read:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, userId, type, title, message, read, createdAt]
 
     NonFerrousConfig:
       type: object

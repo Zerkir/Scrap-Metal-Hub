@@ -371,6 +371,163 @@ export const GetMyBuyerSummaryResponse = zod.object({
 
 
 /**
+ * @summary Anonymized count of other active buyers/sellers for a material (no identities)
+ */
+export const GetMarketActivityQueryParams = zod.object({
+  "material": zod.coerce.string(),
+  "side": zod.enum(['buyers', 'sellers']).describe('Which side to count — \"buyers\" (for sellers to see demand) or \"sellers\" (for buyers to see supply)')
+})
+
+export const GetMarketActivityResponse = zod.object({
+  "material": zod.string(),
+  "side": zod.enum(['buyers', 'sellers']),
+  "count": zod.number()
+})
+
+
+/**
+ * @summary Distribution of open seller listing ask prices for a material+grade (buyer view)
+ */
+export const GetPriceDistributionQueryParams = zod.object({
+  "material": zod.coerce.string(),
+  "grade": zod.coerce.string()
+})
+
+export const GetPriceDistributionResponse = zod.object({
+  "material": zod.string(),
+  "grade": zod.string(),
+  "count": zod.number(),
+  "minPricePerTon": zod.number(),
+  "maxPricePerTon": zod.number(),
+  "medianPricePerTon": zod.number(),
+  "avgPricePerTon": zod.number(),
+  "prices": zod.array(zod.number())
+})
+
+
+/**
+ * @summary Historical average allocation price per day for a material+grade over N days (empty until real transactions accumulate)
+ */
+export const getPriceTrendQueryDaysDefault = 30;
+
+export const GetPriceTrendQueryParams = zod.object({
+  "material": zod.coerce.string(),
+  "grade": zod.coerce.string(),
+  "days": zod.coerce.number().default(getPriceTrendQueryDaysDefault)
+})
+
+export const GetPriceTrendResponseItem = zod.object({
+  "date": zod.string(),
+  "avgPricePerTon": zod.number(),
+  "allocationCount": zod.number()
+})
+export const GetPriceTrendResponse = zod.array(GetPriceTrendResponseItem)
+
+
+/**
+ * @summary Bulk export of current open listings (buyer tooling)
+ */
+export const ExportListingsQueryParams = zod.object({
+  "material": zod.coerce.string().optional()
+})
+
+export const ExportListingsResponseItem = zod.object({
+  "id": zod.number(),
+  "sellerId": zod.number(),
+  "sellerName": zod.string(),
+  "material": zod.string(),
+  "grade": zod.string(),
+  "quantityTons": zod.number(),
+  "remainingQuantityTons": zod.number(),
+  "askPricePerTon": zod.number(),
+  "availableUntil": zod.string(),
+  "status": zod.enum(['open', 'closed']),
+  "createdAt": zod.string()
+})
+export const ExportListingsResponse = zod.array(ExportListingsResponseItem)
+
+
+/**
+ * @summary Get current buyer's price alerts
+ */
+export const GetMyPriceAlertsResponseItem = zod.object({
+  "id": zod.number(),
+  "buyerId": zod.number(),
+  "material": zod.string(),
+  "grade": zod.string(),
+  "targetPricePerTon": zod.number(),
+  "triggered": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const GetMyPriceAlertsResponse = zod.array(GetMyPriceAlertsResponseItem)
+
+
+/**
+ * @summary Create a price alert for a material+grade
+ */
+export const CreatePriceAlertBody = zod.object({
+  "material": zod.string(),
+  "grade": zod.string(),
+  "targetPricePerTon": zod.number()
+})
+
+export const CreatePriceAlertResponse = zod.object({
+  "id": zod.number(),
+  "buyerId": zod.number(),
+  "material": zod.string(),
+  "grade": zod.string(),
+  "targetPricePerTon": zod.number(),
+  "triggered": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a price alert
+ */
+export const DeletePriceAlertParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeletePriceAlertResponse = zod.void()
+
+
+/**
+ * @summary Get current user's notifications (newest first)
+ */
+export const GetMyNotificationsResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "type": zod.enum(['demand_match', 'price_alert']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "meta": zod.record(zod.string(), zod.unknown()).nullish(),
+  "read": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const GetMyNotificationsResponse = zod.array(GetMyNotificationsResponseItem)
+
+
+/**
+ * @summary Mark a notification as read
+ */
+export const MarkNotificationReadParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const MarkNotificationReadResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "type": zod.enum(['demand_match', 'price_alert']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "meta": zod.record(zod.string(), zod.unknown()).nullish(),
+  "read": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
  * @summary Reserve quantity from a listing against a demand
  */
 export const CreateAllocationBody = zod.object({
@@ -822,6 +979,27 @@ export const GetPriceHistoryResponseItem = zod.object({
   "priceInrPerKg": zod.number()
 })
 export const GetPriceHistoryResponse = zod.array(GetPriceHistoryResponseItem)
+
+
+/**
+ * @summary Live reference-price valuation estimate for a material/grade/weight (used while creating a listing; never another seller's actual ask)
+ */
+export const GetPriceEstimateQueryParams = zod.object({
+  "material": zod.coerce.string(),
+  "grade": zod.coerce.string(),
+  "quantityTons": zod.coerce.number(),
+  "city": zod.coerce.string().optional()
+})
+
+export const GetPriceEstimateResponse = zod.object({
+  "material": zod.string(),
+  "grade": zod.string(),
+  "quantityTons": zod.number(),
+  "estimatedRatePerTon": zod.number(),
+  "estimatedTotalValue": zod.number(),
+  "city": zod.string(),
+  "source": zod.string().describe('Always derived from price-terminal reference pricing, never another seller\'s ask')
+})
 
 
 /**

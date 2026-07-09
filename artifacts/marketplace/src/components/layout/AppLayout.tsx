@@ -6,6 +6,7 @@ import { LogOut, LayoutDashboard, FileText, Anchor, User, ArrowLeftRight, Globe 
 import { Button } from "@/components/ui/button";
 import { useActiveRole } from "@/contexts/ActiveRoleContext";
 import { useAdminMode, type AdminMode } from "@/contexts/AdminModeContext";
+import { NotificationBell } from "@/components/market/NotificationBell";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -243,8 +244,9 @@ function TraderAppLayout({ children, title }: LayoutProps) {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-16 border-b border-border bg-card/50 flex items-center px-6 shrink-0 backdrop-blur-sm sticky top-0 z-10">
+        <header className="h-16 border-b border-border bg-card/50 flex items-center justify-between px-6 shrink-0 backdrop-blur-sm sticky top-0 z-10">
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          <NotificationBell />
         </header>
         <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
           <div className="mx-auto max-w-6xl">

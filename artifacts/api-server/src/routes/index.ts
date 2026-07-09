@@ -8,6 +8,7 @@ import adminRouter from "./admin";
 import adminAuthRouter from "./admin-auth";
 import pricesRouter from "./prices";
 import priceAdminRouter from "./price-admin";
+import marketRouter from "./market";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(adminAuthRouter);
 router.use(adminRouter);
 router.use(pricesRouter);
 router.use(priceAdminRouter);
+router.use(marketRouter);
 
 export default router;

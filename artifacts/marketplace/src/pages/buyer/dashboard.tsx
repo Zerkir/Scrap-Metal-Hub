@@ -1,19 +1,39 @@
-import { useGetMyBuyerSummary, useGetMyDemands, useGetMyBuyerAllocations } from "@workspace/api-client-react";
+import { useGetMyBuyerSummary, useGetMyDemands, useGetMyBuyerAllocations, useExportListings, getExportListingsQueryKey } from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { formatCurrency, formatWeight, formatDate } from "@/lib/format";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { FileText, Plus, Anchor, AlertTriangle, ArrowRight } from "lucide-react";
+import { FileText, Plus, Anchor, AlertTriangle, ArrowRight, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ActivityCounter } from "@/components/market/ActivityCounter";
+import { downloadListingsCsv } from "@/lib/csv-export";
 
 export default function BuyerDashboard() {
   const { data: summary, isLoading: isLoadingSummary } = useGetMyBuyerSummary();
   const { data: demands, isLoading: isLoadingDemands } = useGetMyDemands();
   const { data: allocations, isLoading: isLoadingAllocations } = useGetMyBuyerAllocations();
+  const exportListings = useExportListings(undefined, { query: { enabled: false, queryKey: getExportListingsQueryKey() } });
+
+  const handleExport = async () => {
+    const rows = await exportListings.refetch();
+    if (rows.data) downloadListingsCsv(rows.data);
+  };
 
   return (
     <AppLayout title="Buyer Operations">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {demands && demands.filter((d) => d.status === "open").length > 0 &&
+            Array.from(new Set(demands.filter((d) => d.status === "open").map((d) => d.material))).map((material) => (
+              <ActivityCounter key={material} material={material} side="sellers" label={`sellers active for ${material}`} />
+            ))}
+        </div>
+        <Button variant="outline" size="sm" onClick={handleExport} className="rounded-none font-mono text-xs uppercase tracking-wider">
+          <Download className="h-3.5 w-3.5 mr-2" /> Export Listings CSV
+        </Button>
+      </div>
+
       {isLoadingSummary ? (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           {[1, 2, 3, 4].map(i => (

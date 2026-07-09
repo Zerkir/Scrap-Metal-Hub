@@ -6,6 +6,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { FileText, Plus, Anchor, Truck, AlertTriangle, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ActivityCounter } from "@/components/market/ActivityCounter";
 
 export default function SellerDashboard() {
   const { data: summary, isLoading: isLoadingSummary } = useGetMySellerSummary();
@@ -38,6 +39,14 @@ export default function SellerDashboard() {
           <StatCard title="Missed Deliveries" value={summary.missedDeliveries} icon={<AlertTriangle className={`h-4 w-4 ${summary.missedDeliveries > 0 ? "text-destructive" : "text-primary"}`} />} valueClass={summary.missedDeliveries > 0 ? "text-destructive" : ""} />
         </div>
       ) : null}
+
+      {listings && listings.filter((l) => l.status === "open").length > 0 && (
+        <div className="mb-8 flex flex-wrap gap-2">
+          {Array.from(new Set(listings.filter((l) => l.status === "open").map((l) => l.material))).map((material) => (
+            <ActivityCounter key={material} material={material} side="buyers" label={`buyers active for ${material}`} />
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Recent Listings */}
