@@ -296,6 +296,85 @@ export interface AdminSummary {
   totalCompletedValue: number;
 }
 
+export type AdminMarketListingItemStatus = typeof AdminMarketListingItemStatus[keyof typeof AdminMarketListingItemStatus];
+
+
+export const AdminMarketListingItemStatus = {
+  open: 'open',
+  closed: 'closed',
+} as const;
+
+export interface AdminMarketListingItem {
+  id: number;
+  /**
+     * Real seller name in god mode; null/redacted in buyer or seller mode
+     * @nullable
+     */
+  sellerName: string | null;
+  material: string;
+  grade: string;
+  remainingQuantityTons: number;
+  askPricePerTon: number;
+  status: AdminMarketListingItemStatus;
+  createdAt: string;
+}
+
+export type AdminMarketDemandItemStatus = typeof AdminMarketDemandItemStatus[keyof typeof AdminMarketDemandItemStatus];
+
+
+export const AdminMarketDemandItemStatus = {
+  open: 'open',
+  deleted: 'deleted',
+} as const;
+
+export interface AdminMarketDemandItem {
+  id: number;
+  /**
+     * Real buyer name in god mode; null/redacted in buyer or seller mode
+     * @nullable
+     */
+  buyerName: string | null;
+  material: string;
+  grade: string;
+  remainingQuantityTons: number;
+  minPricePerTon: number;
+  maxPricePerTon: number;
+  status: AdminMarketDemandItemStatus;
+  createdAt: string;
+}
+
+export type AdminMarketOverviewMode = typeof AdminMarketOverviewMode[keyof typeof AdminMarketOverviewMode];
+
+
+export const AdminMarketOverviewMode = {
+  buyer: 'buyer',
+  seller: 'seller',
+  god: 'god',
+} as const;
+
+export interface AdminMarketOverview {
+  mode: AdminMarketOverviewMode;
+  listings: AdminMarketListingItem[];
+  demands: AdminMarketDemandItem[];
+}
+
+export interface AdminAuthEmailInput {
+  email: string;
+}
+
+export interface AdminOtpRequestResult {
+  sent: boolean;
+}
+
+export interface AdminAuthVerifyOtpInput {
+  email: string;
+  code: string;
+}
+
+export interface AdminAuthSession {
+  email: string;
+}
+
 export type PtMaterialType = typeof PtMaterialType[keyof typeof PtMaterialType];
 
 
@@ -460,4 +539,17 @@ export interface FerrousConfigUpdate {
 export interface MandiRateUpdate {
   mandiReferenceRateInr: number;
 }
+
+export type AdminGetMarketOverviewParams = {
+mode?: AdminGetMarketOverviewMode;
+};
+
+export type AdminGetMarketOverviewMode = typeof AdminGetMarketOverviewMode[keyof typeof AdminGetMarketOverviewMode];
+
+
+export const AdminGetMarketOverviewMode = {
+  buyer: 'buyer',
+  seller: 'seller',
+  god: 'god',
+} as const;
 

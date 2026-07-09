@@ -20,6 +20,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminAuthEmailInput,
+  AdminAuthSession,
+  AdminAuthVerifyOtpInput,
+  AdminGetMarketOverviewParams,
+  AdminMarketOverview,
+  AdminOtpRequestResult,
   AdminSeller,
   AdminSummary,
   Allocation,
@@ -2287,6 +2293,377 @@ export function useAdminGetSummary<TData = Awaited<ReturnType<typeof adminGetSum
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getAdminGetSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdminGetMarketOverviewUrl = (params?: AdminGetMarketOverviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/market-overview?${stringifiedParams}` : `/api/admin/market-overview`
+}
+
+/**
+ * @summary Mode-aware live market snapshot (buyer/seller modes redact counterparty identity; god mode shows real names)
+ */
+export const adminGetMarketOverview = async (params?: AdminGetMarketOverviewParams, options?: RequestInit): Promise<AdminMarketOverview> => {
+
+  return customFetch<AdminMarketOverview>(getAdminGetMarketOverviewUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetMarketOverviewQueryKey = (params?: AdminGetMarketOverviewParams,) => {
+    return [
+    `/api/admin/market-overview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdminGetMarketOverviewQueryOptions = <TData = Awaited<ReturnType<typeof adminGetMarketOverview>>, TError = ErrorType<unknown>>(params?: AdminGetMarketOverviewParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetMarketOverview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetMarketOverviewQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetMarketOverview>>> = ({ signal }) => adminGetMarketOverview(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetMarketOverview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetMarketOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetMarketOverview>>>
+export type AdminGetMarketOverviewQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Mode-aware live market snapshot (buyer/seller modes redact counterparty identity; god mode shows real names)
+ */
+
+export function useAdminGetMarketOverview<TData = Awaited<ReturnType<typeof adminGetMarketOverview>>, TError = ErrorType<unknown>>(
+ params?: AdminGetMarketOverviewParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetMarketOverview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetMarketOverviewQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdminAuthRequestOtpUrl = () => {
+
+
+
+
+  return `/api/admin-auth/request-otp`
+}
+
+/**
+ * @summary Request a one-time login code be emailed to the founder admin address
+ */
+export const adminAuthRequestOtp = async (adminAuthEmailInput: AdminAuthEmailInput, options?: RequestInit): Promise<AdminOtpRequestResult> => {
+
+  return customFetch<AdminOtpRequestResult>(getAdminAuthRequestOtpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(adminAuthEmailInput)
+  }
+);}
+
+
+
+
+export const getAdminAuthRequestOtpMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminAuthRequestOtp>>, TError,{data: BodyType<AdminAuthEmailInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminAuthRequestOtp>>, TError,{data: BodyType<AdminAuthEmailInput>}, TContext> => {
+
+const mutationKey = ['adminAuthRequestOtp'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminAuthRequestOtp>>, {data: BodyType<AdminAuthEmailInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminAuthRequestOtp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminAuthRequestOtpMutationResult = NonNullable<Awaited<ReturnType<typeof adminAuthRequestOtp>>>
+    export type AdminAuthRequestOtpMutationBody = BodyType<AdminAuthEmailInput>
+    export type AdminAuthRequestOtpMutationError = ErrorType<void>
+
+    /**
+ * @summary Request a one-time login code be emailed to the founder admin address
+ */
+export const useAdminAuthRequestOtp = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminAuthRequestOtp>>, TError,{data: BodyType<AdminAuthEmailInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminAuthRequestOtp>>,
+        TError,
+        {data: BodyType<AdminAuthEmailInput>},
+        TContext
+      > => {
+      return useMutation(getAdminAuthRequestOtpMutationOptions(options));
+    }
+
+export const getAdminAuthVerifyOtpUrl = () => {
+
+
+
+
+  return `/api/admin-auth/verify-otp`
+}
+
+/**
+ * @summary Verify the one-time code and establish an admin session cookie
+ */
+export const adminAuthVerifyOtp = async (adminAuthVerifyOtpInput: AdminAuthVerifyOtpInput, options?: RequestInit): Promise<AdminAuthSession> => {
+
+  return customFetch<AdminAuthSession>(getAdminAuthVerifyOtpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(adminAuthVerifyOtpInput)
+  }
+);}
+
+
+
+
+export const getAdminAuthVerifyOtpMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminAuthVerifyOtp>>, TError,{data: BodyType<AdminAuthVerifyOtpInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminAuthVerifyOtp>>, TError,{data: BodyType<AdminAuthVerifyOtpInput>}, TContext> => {
+
+const mutationKey = ['adminAuthVerifyOtp'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminAuthVerifyOtp>>, {data: BodyType<AdminAuthVerifyOtpInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminAuthVerifyOtp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminAuthVerifyOtpMutationResult = NonNullable<Awaited<ReturnType<typeof adminAuthVerifyOtp>>>
+    export type AdminAuthVerifyOtpMutationBody = BodyType<AdminAuthVerifyOtpInput>
+    export type AdminAuthVerifyOtpMutationError = ErrorType<void>
+
+    /**
+ * @summary Verify the one-time code and establish an admin session cookie
+ */
+export const useAdminAuthVerifyOtp = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminAuthVerifyOtp>>, TError,{data: BodyType<AdminAuthVerifyOtpInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminAuthVerifyOtp>>,
+        TError,
+        {data: BodyType<AdminAuthVerifyOtpInput>},
+        TContext
+      > => {
+      return useMutation(getAdminAuthVerifyOtpMutationOptions(options));
+    }
+
+export const getAdminAuthLogoutUrl = () => {
+
+
+
+
+  return `/api/admin-auth/logout`
+}
+
+/**
+ * @summary Clear the admin session cookie
+ */
+export const adminAuthLogout = async ( options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getAdminAuthLogoutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminAuthLogoutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminAuthLogout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminAuthLogout>>, TError,void, TContext> => {
+
+const mutationKey = ['adminAuthLogout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminAuthLogout>>, void> = () => {
+
+
+          return  adminAuthLogout(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminAuthLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof adminAuthLogout>>>
+
+    export type AdminAuthLogoutMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Clear the admin session cookie
+ */
+export const useAdminAuthLogout = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminAuthLogout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminAuthLogout>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAdminAuthLogoutMutationOptions(options));
+    }
+
+export const getAdminAuthMeUrl = () => {
+
+
+
+
+  return `/api/admin-auth/me`
+}
+
+/**
+ * @summary Get the current admin session, if any
+ */
+export const adminAuthMe = async ( options?: RequestInit): Promise<AdminAuthSession> => {
+
+  return customFetch<AdminAuthSession>(getAdminAuthMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminAuthMeQueryKey = () => {
+    return [
+    `/api/admin-auth/me`
+    ] as const;
+    }
+
+
+export const getAdminAuthMeQueryOptions = <TData = Awaited<ReturnType<typeof adminAuthMe>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminAuthMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminAuthMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminAuthMe>>> = ({ signal }) => adminAuthMe({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminAuthMe>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminAuthMeQueryResult = NonNullable<Awaited<ReturnType<typeof adminAuthMe>>>
+export type AdminAuthMeQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the current admin session, if any
+ */
+
+export function useAdminAuthMe<TData = Awaited<ReturnType<typeof adminAuthMe>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminAuthMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminAuthMeQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

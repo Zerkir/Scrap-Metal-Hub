@@ -24,10 +24,14 @@ import ListingDetail from "@/pages/seller/listing-detail";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminSellers from "@/pages/admin/sellers";
 import AdminDisputes from "@/pages/admin/disputes";
+import AdminMarket from "@/pages/admin/market";
+import AdminLogin from "@/pages/admin/admin-login";
 
 import NotFound from "@/pages/not-found";
 import { useGetMe } from "@workspace/api-client-react";
 import { ActiveRoleProvider, useActiveRole, type ActiveRole } from "@/contexts/ActiveRoleContext";
+import { AdminModeProvider } from "@/contexts/AdminModeContext";
+import { AdminGuard } from "@/components/admin/AdminGuard";
 
 const queryClient = new QueryClient();
 
@@ -130,7 +134,7 @@ function ClerkQueryClientCacheInvalidator() {
  * Buyer↔Seller routes have NO allowedRoles restriction — any non-admin user
  * who has finished onboarding can visit either terminal.
  */
-function RoleGuard({ component: Component, allowedRoles }: { component: React.ComponentType, allowedRoles?: string[] }) {
+function RoleGuard({ component: Component }: { component: React.ComponentType }) {
   const { data: user, isLoading } = useGetMe();
   const { activeRole, setActiveRole } = useActiveRole();
 
@@ -161,24 +165,14 @@ function RoleGuard({ component: Component, allowedRoles }: { component: React.Co
   // Must complete onboarding first.
   if (!user.role) return <Redirect to="/onboarding" />;
 
-  // Admin-only routes (e.g. /admin/*).
-  if (allowedRoles?.includes("admin") && user.role !== "admin") {
-    return <Redirect to="/" />;
-  }
-
-  // Admin users should not wander into trading terminals.
-  if (user.role === "admin" && !allowedRoles?.includes("admin")) {
-    return <Redirect to="/admin" />;
-  }
-
   return <Component />;
 }
 
-function ProtectedRoute({ component, allowedRoles }: { component: React.ComponentType, allowedRoles?: string[] }) {
+function ProtectedRoute({ component }: { component: React.ComponentType }) {
   return (
     <>
       <Show when="signed-in">
-        <RoleGuard component={component} allowedRoles={allowedRoles} />
+        <RoleGuard component={component} />
       </Show>
       <Show when="signed-out">
         <Redirect to="/sign-in" />
@@ -202,6 +196,7 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ActiveRoleProvider>
+        <AdminModeProvider>
           <ClerkQueryClientCacheInvalidator />
           <TooltipProvider>
             <Switch>
@@ -225,15 +220,19 @@ function ClerkProviderWithRoutes() {
               <Route path="/seller/listings/new" component={() => <ProtectedRoute component={NewListing} />} />
               <Route path="/seller/listings/:id" component={() => <ProtectedRoute component={ListingDetail} />} />
 
-              {/* Admin — restricted */}
-              <Route path="/admin" component={() => <ProtectedRoute component={AdminDashboard} allowedRoles={['admin']} />} />
-              <Route path="/admin/sellers" component={() => <ProtectedRoute component={AdminSellers} allowedRoles={['admin']} />} />
-              <Route path="/admin/disputes" component={() => <ProtectedRoute component={AdminDisputes} allowedRoles={['admin']} />} />
+              {/* Founder-only admin — hidden, unlinked, gated by a separate
+                  email-OTP session, never by Clerk. */}
+              <Route path="/admin-login" component={AdminLogin} />
+              <Route path="/admin" component={() => <AdminGuard component={AdminDashboard} />} />
+              <Route path="/admin/market" component={() => <AdminGuard component={AdminMarket} />} />
+              <Route path="/admin/sellers" component={() => <AdminGuard component={AdminSellers} />} />
+              <Route path="/admin/disputes" component={() => <AdminGuard component={AdminDisputes} />} />
 
               <Route component={NotFound} />
             </Switch>
             <Toaster />
           </TooltipProvider>
+        </AdminModeProvider>
         </ActiveRoleProvider>
       </QueryClientProvider>
     </ClerkProvider>

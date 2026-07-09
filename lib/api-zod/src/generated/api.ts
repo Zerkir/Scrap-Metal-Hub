@@ -685,6 +685,80 @@ export const AdminGetSummaryResponse = zod.object({
 
 
 /**
+ * @summary Mode-aware live market snapshot (buyer/seller modes redact counterparty identity; god mode shows real names)
+ */
+export const adminGetMarketOverviewQueryModeDefault = `god`;
+
+export const AdminGetMarketOverviewQueryParams = zod.object({
+  "mode": zod.enum(['buyer', 'seller', 'god']).default(adminGetMarketOverviewQueryModeDefault)
+})
+
+export const AdminGetMarketOverviewResponse = zod.object({
+  "mode": zod.enum(['buyer', 'seller', 'god']),
+  "listings": zod.array(zod.object({
+  "id": zod.number(),
+  "sellerName": zod.string().nullable().describe('Real seller name in god mode; null\/redacted in buyer or seller mode'),
+  "material": zod.string(),
+  "grade": zod.string(),
+  "remainingQuantityTons": zod.number(),
+  "askPricePerTon": zod.number(),
+  "status": zod.enum(['open', 'closed']),
+  "createdAt": zod.string()
+})),
+  "demands": zod.array(zod.object({
+  "id": zod.number(),
+  "buyerName": zod.string().nullable().describe('Real buyer name in god mode; null\/redacted in buyer or seller mode'),
+  "material": zod.string(),
+  "grade": zod.string(),
+  "remainingQuantityTons": zod.number(),
+  "minPricePerTon": zod.number(),
+  "maxPricePerTon": zod.number(),
+  "status": zod.enum(['open', 'deleted']),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Request a one-time login code be emailed to the founder admin address
+ */
+export const AdminAuthRequestOtpBody = zod.object({
+  "email": zod.string()
+})
+
+export const AdminAuthRequestOtpResponse = zod.object({
+  "sent": zod.boolean()
+})
+
+
+/**
+ * @summary Verify the one-time code and establish an admin session cookie
+ */
+export const AdminAuthVerifyOtpBody = zod.object({
+  "email": zod.string(),
+  "code": zod.string()
+})
+
+export const AdminAuthVerifyOtpResponse = zod.object({
+  "email": zod.string()
+})
+
+
+/**
+ * @summary Clear the admin session cookie
+ */
+export const AdminAuthLogoutResponse = zod.unknown()
+
+
+/**
+ * @summary Get the current admin session, if any
+ */
+export const AdminAuthMeResponse = zod.object({
+  "email": zod.string()
+})
+
+
+/**
  * @summary List all active price terminal materials
  */
 export const GetPriceMaterialsResponseItem = zod.object({

@@ -18,11 +18,16 @@ import {
   AdminResolveDisputeBody,
   AdminResolveDisputeResponse,
   AdminGetSummaryResponse,
+  AdminGetMarketOverviewResponse,
 } from "@workspace/api-zod";
-import { requireAuth, requireAdmin, type AuthenticatedRequest } from "../middlewares/requireAuth";
+import { requireAdminSession } from "../middlewares/requireAdminSession";
 import { checkAndFailExpiredAllocations } from "../lib/deadlineCheck";
 
 const router: IRouter = Router();
+
+// All admin routes are gated by the hidden founder-only admin session
+// (email OTP login, see routes/admin-auth.ts) — never by Clerk.
+router.use("/admin", requireAdminSession);
 
 function mapAlloc(a: typeof allocationsTable.$inferSelect) {
   return {
@@ -81,7 +86,7 @@ async function mapAllocDetail(a: typeof allocationsTable.$inferSelect) {
   };
 }
 
-router.get("/admin/sellers", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/sellers", async (req, res): Promise<void> => {
   const profiles = await db
     .select()
     .from(sellerProfilesTable)
@@ -108,7 +113,7 @@ router.get("/admin/sellers", requireAuth, requireAdmin, async (req, res): Promis
   res.json(AdminListSellersResponse.parse(result));
 });
 
-router.patch("/admin/sellers/:id/blacklist", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/sellers/:id/blacklist", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = AdminToggleBlacklistParams.safeParse({ id: parseInt(raw, 10) });
   if (!params.success) { res.status(400).json({ error: "Invalid id" }); return; }
@@ -141,14 +146,14 @@ router.patch("/admin/sellers/:id/blacklist", requireAuth, requireAdmin, async (r
   );
 });
 
-router.get("/admin/disputes", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/disputes", async (req, res): Promise<void> => {
   await checkAndFailExpiredAllocations();
   const disputed = await db.select().from(allocationsTable).where(eq(allocationsTable.status, "disputed"));
   const detailed = await Promise.all(disputed.map(mapAllocDetail));
   res.json(AdminListDisputesResponse.parse(detailed));
 });
 
-router.post("/admin/allocations/:id/resolve", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.post("/admin/allocations/:id/resolve", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = AdminResolveDisputeParams.safeParse({ id: parseInt(raw, 10) });
   if (!params.success) { res.status(400).json({ error: "Invalid id" }); return; }
@@ -187,7 +192,7 @@ router.post("/admin/allocations/:id/resolve", requireAuth, requireAdmin, async (
   res.json(AdminResolveDisputeResponse.parse(mapAlloc(updated)));
 });
 
-router.get("/admin/summary", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/summary", async (req, res): Promise<void> => {
   await checkAndFailExpiredAllocations();
 
   const sellers = await db.select().from(sellerProfilesTable);
@@ -217,6 +222,68 @@ router.get("/admin/summary", requireAuth, requireAdmin, async (req, res): Promis
       pendingDisputes: allocs.filter((a) => a.status === "disputed").length,
       totalEscrowed,
       totalCompletedValue,
+    }),
+  );
+});
+
+// GET /admin/market-overview?mode=buyer|seller|god
+// Lets the founder preview the live marketplace the way a buyer or seller
+// would see it (counterparty identity redacted), or see everything
+// de-anonymized in "god" mode.
+router.get("/admin/market-overview", async (req, res): Promise<void> => {
+  const modeRaw = typeof req.query.mode === "string" ? req.query.mode : "god";
+  const mode = (["buyer", "seller", "god"].includes(modeRaw) ? modeRaw : "god") as
+    | "buyer"
+    | "seller"
+    | "god";
+
+  const listings = await db
+    .select()
+    .from(listingsTable)
+    .orderBy(desc(listingsTable.createdAt));
+  const demands = await db
+    .select()
+    .from(demandsTable)
+    .orderBy(desc(demandsTable.createdAt));
+
+  const sellerIds = [...new Set(listings.map((l) => l.sellerId))];
+  const buyerIds = [...new Set(demands.map((d) => d.buyerId))];
+  const sellers = sellerIds.length
+    ? await db.select().from(usersTable).where(inArray(usersTable.id, sellerIds))
+    : [];
+  const buyers = buyerIds.length
+    ? await db.select().from(usersTable).where(inArray(usersTable.id, buyerIds))
+    : [];
+  const sellerNameById = new Map(sellers.map((s) => [s.id, s.name]));
+  const buyerNameById = new Map(buyers.map((b) => [b.id, b.name]));
+
+  // God mode shows real names for both sides. Buyer mode is what a buyer
+  // sees when browsing listings (seller identity redacted). Seller mode is
+  // what a seller sees when browsing demands (buyer identity redacted).
+  res.json(
+    AdminGetMarketOverviewResponse.parse({
+      mode,
+      listings: listings.map((l) => ({
+        id: l.id,
+        sellerName: mode === "god" || mode === "seller" ? sellerNameById.get(l.sellerId) ?? "" : null,
+        material: l.material,
+        grade: l.grade,
+        remainingQuantityTons: parseFloat(l.remainingQuantityTons),
+        askPricePerTon: parseFloat(l.askPricePerTon),
+        status: l.status,
+        createdAt: l.createdAt instanceof Date ? l.createdAt.toISOString() : l.createdAt,
+      })),
+      demands: demands.map((d) => ({
+        id: d.id,
+        buyerName: mode === "god" || mode === "buyer" ? buyerNameById.get(d.buyerId) ?? "" : null,
+        material: d.material,
+        grade: d.grade,
+        remainingQuantityTons: parseFloat(d.remainingQuantityTons),
+        minPricePerTon: parseFloat(d.minPricePerTon),
+        maxPricePerTon: parseFloat(d.maxPricePerTon),
+        status: d.status,
+        createdAt: d.createdAt instanceof Date ? d.createdAt.toISOString() : d.createdAt,
+      })),
     }),
   );
 });

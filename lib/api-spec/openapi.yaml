@@ -20,6 +20,8 @@ tags:
     description: Allocation state machine
   - name: admin
     description: Admin operations
+  - name: admin-auth
+    description: Hidden founder-only admin login (separate from Clerk)
   - name: prices
     description: Price terminal — live calculated rates
   - name: price-admin
@@ -568,6 +570,94 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminSummary"
+
+  /admin/market-overview:
+    get:
+      operationId: adminGetMarketOverview
+      tags: [admin]
+      summary: Mode-aware live market snapshot (buyer/seller modes redact counterparty identity; god mode shows real names)
+      parameters:
+        - name: mode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [buyer, seller, god]
+            default: god
+      responses:
+        "200":
+          description: Market overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMarketOverview"
+
+  # ─────────── ADMIN AUTH (separate from Clerk) ───────────
+  /admin-auth/request-otp:
+    post:
+      operationId: adminAuthRequestOtp
+      tags: [admin-auth]
+      summary: Request a one-time login code be emailed to the founder admin address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAuthEmailInput"
+      responses:
+        "200":
+          description: Request accepted (always returns success, whether or not the email matched, to avoid leaking which address is the admin)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOtpRequestResult"
+        "429":
+          description: Too many requests, retry later
+
+  /admin-auth/verify-otp:
+    post:
+      operationId: adminAuthVerifyOtp
+      tags: [admin-auth]
+      summary: Verify the one-time code and establish an admin session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAuthVerifyOtpInput"
+      responses:
+        "200":
+          description: Admin session established
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAuthSession"
+        "401":
+          description: Invalid or expired code
+
+  /admin-auth/logout:
+    post:
+      operationId: adminAuthLogout
+      tags: [admin-auth]
+      summary: Clear the admin session cookie
+      responses:
+        "200":
+          description: Logged out
+
+  /admin-auth/me:
+    get:
+      operationId: adminAuthMe
+      tags: [admin-auth]
+      summary: Get the current admin session, if any
+      responses:
+        "200":
+          description: Admin session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAuthSession"
+        "401":
+          description: No admin session
 
   # ─────────── PRICE TERMINAL ───────────
   /prices/materials:
@@ -1161,6 +1251,101 @@ components:
         totalCompletedValue:
           type: number
       required: [totalSellers, blacklistedSellers, totalBuyers, openListings, openDemands, activeAllocations, pendingDisputes, totalEscrowed, totalCompletedValue]
+
+    AdminMarketListingItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        sellerName:
+          type: ["string", "null"]
+          description: Real seller name in god mode; null/redacted in buyer or seller mode
+        material:
+          type: string
+        grade:
+          type: string
+        remainingQuantityTons:
+          type: number
+        askPricePerTon:
+          type: number
+        status:
+          type: string
+          enum: [open, closed]
+        createdAt:
+          type: string
+      required: [id, sellerName, material, grade, remainingQuantityTons, askPricePerTon, status, createdAt]
+
+    AdminMarketDemandItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        buyerName:
+          type: ["string", "null"]
+          description: Real buyer name in god mode; null/redacted in buyer or seller mode
+        material:
+          type: string
+        grade:
+          type: string
+        remainingQuantityTons:
+          type: number
+        minPricePerTon:
+          type: number
+        maxPricePerTon:
+          type: number
+        status:
+          type: string
+          enum: [open, deleted]
+        createdAt:
+          type: string
+      required: [id, buyerName, material, grade, remainingQuantityTons, minPricePerTon, maxPricePerTon, status, createdAt]
+
+    AdminMarketOverview:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [buyer, seller, god]
+        listings:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminMarketListingItem"
+        demands:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminMarketDemandItem"
+      required: [mode, listings, demands]
+
+    # ─── ADMIN AUTH ───
+    AdminAuthEmailInput:
+      type: object
+      properties:
+        email:
+          type: string
+      required: [email]
+
+    AdminOtpRequestResult:
+      type: object
+      properties:
+        sent:
+          type: boolean
+      required: [sent]
+
+    AdminAuthVerifyOtpInput:
+      type: object
+      properties:
+        email:
+          type: string
+        code:
+          type: string
+      required: [email, code]
+
+    AdminAuthSession:
+      type: object
+      properties:
+        email:
+          type: string
+      required: [email]
 
     # ─── PRICE TERMINAL ───
     PtMaterial:

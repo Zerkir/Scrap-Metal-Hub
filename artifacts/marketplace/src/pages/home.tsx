@@ -32,7 +32,6 @@ function SignedUserRedirect() {
   const redirectUrl =
     role === "buyer" ? "/buyer"
     : role === "seller" ? "/seller"
-    : role === "admin" ? "/admin"
     : !user?.role ? "/onboarding"
     : "/";
 
