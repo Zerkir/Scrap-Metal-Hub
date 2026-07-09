@@ -3,20 +3,34 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Scrap Metal B2B Marketplace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User profile and role management
+  - name: listings
+    description: Scrap metal listings (seller)
+  - name: demands
+    description: Purchase demands (buyer)
+  - name: allocations
+    description: Allocation state machine
+  - name: admin
+    description: Admin operations
+  - name: prices
+    description: Price terminal — live calculated rates
+  - name: price-admin
+    description: Price terminal admin configuration
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +38,737 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─────────── USER / AUTH ───────────
+  /me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+    patch:
+      operationId: updateMe
+      tags: [users]
+      summary: Update current user profile (set role, name)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /me/seller-profile:
+    get:
+      operationId: getMySellerProfile
+      tags: [users]
+      summary: Get current seller's profile (missedDeliveryCount, blacklisted)
+      responses:
+        "200":
+          description: Seller profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerProfile"
+        "401":
+          description: Unauthorized
+
+  # ─────────── LISTINGS ───────────
+  /my/listings:
+    get:
+      operationId: getMyListings
+      tags: [listings]
+      summary: Get current seller's listings
+      responses:
+        "200":
+          description: List of listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+    post:
+      operationId: createListing
+      tags: [listings]
+      summary: Create a new listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListingInput"
+      responses:
+        "201":
+          description: Created listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+
+  /my/listings/{id}:
+    get:
+      operationId: getMyListing
+      tags: [listings]
+      summary: Get a specific listing owned by seller
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+    patch:
+      operationId: updateListing
+      tags: [listings]
+      summary: Update a listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListingUpdate"
+      responses:
+        "200":
+          description: Updated listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+
+  /my/listings/{id}/close:
+    post:
+      operationId: closeListing
+      tags: [listings]
+      summary: Close a listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Closed listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+
+  /my/seller-summary:
+    get:
+      operationId: getMySellerSummary
+      tags: [listings]
+      summary: Get seller dashboard summary stats
+      responses:
+        "200":
+          description: Seller summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerSummary"
+
+  /my/seller/allocations:
+    get:
+      operationId: getMySellerAllocations
+      tags: [allocations]
+      summary: Get incoming allocations for the current seller
+      responses:
+        "200":
+          description: Allocations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AllocationDetail"
+
+  # ─────────── DEMANDS ───────────
+  /my/demands:
+    get:
+      operationId: getMyDemands
+      tags: [demands]
+      summary: Get current buyer's demands
+      responses:
+        "200":
+          description: Demands
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Demand"
+    post:
+      operationId: createDemand
+      tags: [demands]
+      summary: Create a new demand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemandInput"
+      responses:
+        "201":
+          description: Created demand
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Demand"
+
+  /my/demands/{id}:
+    get:
+      operationId: getMyDemand
+      tags: [demands]
+      summary: Get a demand by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Demand
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Demand"
+    delete:
+      operationId: deleteDemand
+      tags: [demands]
+      summary: Delete (soft) a demand; cascades cancellations if needed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemandDeleteConfirm"
+      responses:
+        "200":
+          description: Result of deletion with any cascaded cancellations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemandDeleteResult"
+
+  /my/demands/{id}/matches:
+    get:
+      operationId: getDemandMatches
+      tags: [demands]
+      summary: Get ranked matching listings for a demand (price asc, non-blacklisted sellers, open status)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ranked listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ListingMatch"
+
+  /my/demands/{id}/check-live-allocations:
+    get:
+      operationId: checkDemandLiveAllocations
+      tags: [demands]
+      summary: Check if a demand has any live (reserved/escrowed/shipped) allocations before delete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Live allocation check result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveAllocationCheck"
+
+  /my/buyer-summary:
+    get:
+      operationId: getMyBuyerSummary
+      tags: [demands]
+      summary: Get buyer dashboard summary stats
+      responses:
+        "200":
+          description: Buyer summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuyerSummary"
+
+  # ─────────── ALLOCATIONS ───────────
+  /allocations:
+    post:
+      operationId: createAllocation
+      tags: [allocations]
+      summary: Reserve quantity from a listing against a demand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AllocationInput"
+      responses:
+        "201":
+          description: Created allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+  /my/allocations:
+    get:
+      operationId: getMyBuyerAllocations
+      tags: [allocations]
+      summary: Get current buyer's allocations
+      responses:
+        "200":
+          description: Allocations with detail
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AllocationDetail"
+
+  /allocations/{id}/escrow:
+    post:
+      operationId: fundEscrow
+      tags: [allocations]
+      summary: Buyer funds escrow (reserved → escrowed)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+  /allocations/{id}/ship:
+    post:
+      operationId: markShipped
+      tags: [allocations]
+      summary: Seller marks shipment (escrowed → shipped)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+  /allocations/{id}/confirm:
+    post:
+      operationId: confirmReceipt
+      tags: [allocations]
+      summary: Buyer confirms receipt (shipped → completed)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+  /allocations/{id}/dispute:
+    post:
+      operationId: raiseDispute
+      tags: [allocations]
+      summary: Either party raises a dispute on an allocation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisputeInput"
+      responses:
+        "200":
+          description: Updated allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+  /allocations/{id}/cancel:
+    post:
+      operationId: cancelAllocation
+      tags: [allocations]
+      summary: Cancel a reserved allocation (pre-escrow only, returns quantity to listing)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+  # ─────────── ADMIN ───────────
+  /admin/sellers:
+    get:
+      operationId: adminListSellers
+      tags: [admin]
+      summary: List all sellers sorted by missedDeliveryCount desc
+      responses:
+        "200":
+          description: Sellers list with profiles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminSeller"
+
+  /admin/sellers/{id}/blacklist:
+    patch:
+      operationId: adminToggleBlacklist
+      tags: [admin]
+      summary: Toggle blacklist status for a seller
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlacklistToggle"
+      responses:
+        "200":
+          description: Updated seller profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSeller"
+
+  /admin/disputes:
+    get:
+      operationId: adminListDisputes
+      tags: [admin]
+      summary: Get all disputed allocations awaiting resolution
+      responses:
+        "200":
+          description: Disputed allocations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AllocationDetail"
+
+  /admin/allocations/{id}/resolve:
+    post:
+      operationId: adminResolveDispute
+      tags: [admin]
+      summary: Admin resolves a dispute (release to seller or refund to buyer)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisputeResolution"
+      responses:
+        "200":
+          description: Resolved allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+  /admin/summary:
+    get:
+      operationId: adminGetSummary
+      tags: [admin]
+      summary: Get admin dashboard summary stats
+      responses:
+        "200":
+          description: Admin summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSummary"
+
+  # ─────────── PRICE TERMINAL ───────────
+  /prices/materials:
+    get:
+      operationId: getPriceMaterials
+      tags: [prices]
+      summary: List all active price terminal materials
+      responses:
+        "200":
+          description: Materials list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PtMaterial"
+
+  /prices/{city}/current:
+    get:
+      operationId: getCurrentPrices
+      tags: [prices]
+      summary: Get current calculated rates for all materials in a city
+      parameters:
+        - name: city
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current price rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceRow"
+
+  /prices/{materialId}/history/{city}/{days}:
+    get:
+      operationId: getPriceHistory
+      tags: [prices]
+      summary: Get price history for sparkline (last N days)
+      parameters:
+        - name: materialId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: city
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: days
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Price history points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceHistoryPoint"
+
+  /prices/forex:
+    get:
+      operationId: getForexRate
+      tags: [prices]
+      summary: Get current USD/INR exchange rate
+      responses:
+        "200":
+          description: Forex rate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForexRate"
+
+  /prices/lme:
+    get:
+      operationId: getLmeRates
+      tags: [prices]
+      summary: Get LME cash settlement prices (mock until API key provided)
+      responses:
+        "200":
+          description: LME rates per metal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LmeRates"
+
+  # ─────────── PRICE ADMIN ───────────
+  /price-admin/non-ferrous-configs:
+    get:
+      operationId: getNonFerrousConfigs
+      tags: [price-admin]
+      summary: List all non-ferrous material configs
+      responses:
+        "200":
+          description: Non-ferrous configs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NonFerrousConfig"
+
+  /price-admin/non-ferrous-configs/{id}:
+    patch:
+      operationId: updateNonFerrousConfig
+      tags: [price-admin]
+      summary: Update a non-ferrous material config
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NonFerrousConfigUpdate"
+      responses:
+        "200":
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NonFerrousConfig"
+
+  /price-admin/ferrous-configs:
+    get:
+      operationId: getFerrousConfigs
+      tags: [price-admin]
+      summary: List all ferrous material configs
+      responses:
+        "200":
+          description: Ferrous configs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FerrousConfig"
+
+  /price-admin/ferrous-configs/{id}:
+    patch:
+      operationId: updateFerrousConfig
+      tags: [price-admin]
+      summary: Update a ferrous material config (spreads, premiums, logistics)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FerrousConfigUpdate"
+      responses:
+        "200":
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FerrousConfig"
+
+  /price-admin/ferrous-configs/{id}/mandi-rate:
+    post:
+      operationId: updateMandiRate
+      tags: [price-admin]
+      summary: Update the Mandi Gobindgarh reference rate for a ferrous material
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MandiRateUpdate"
+      responses:
+        "200":
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FerrousConfig"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +776,586 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ─── USER ───
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        clerkId:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: ["string", "null"]
+          enum: [buyer, seller, admin, null]
+        createdAt:
+          type: string
+      required: [id, clerkId, name, email, role, createdAt]
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum: [buyer, seller, admin]
+
+    SellerProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        missedDeliveryCount:
+          type: integer
+        blacklisted:
+          type: boolean
+      required: [id, userId, missedDeliveryCount, blacklisted]
+
+    # ─── LISTING ───
+    Listing:
+      type: object
+      properties:
+        id:
+          type: integer
+        sellerId:
+          type: integer
+        sellerName:
+          type: string
+        material:
+          type: string
+        grade:
+          type: string
+        quantityTons:
+          type: number
+        remainingQuantityTons:
+          type: number
+        askPricePerTon:
+          type: number
+        availableUntil:
+          type: string
+        status:
+          type: string
+          enum: [open, closed]
+        createdAt:
+          type: string
+      required: [id, sellerId, sellerName, material, grade, quantityTons, remainingQuantityTons, askPricePerTon, availableUntil, status, createdAt]
+
+    ListingInput:
+      type: object
+      properties:
+        material:
+          type: string
+        grade:
+          type: string
+        quantityTons:
+          type: number
+        askPricePerTon:
+          type: number
+        availableUntil:
+          type: string
+      required: [material, grade, quantityTons, askPricePerTon, availableUntil]
+
+    ListingUpdate:
+      type: object
+      properties:
+        material:
+          type: string
+        grade:
+          type: string
+        quantityTons:
+          type: number
+        askPricePerTon:
+          type: number
+        availableUntil:
+          type: string
+
+    ListingMatch:
+      type: object
+      properties:
+        id:
+          type: integer
+        sellerId:
+          type: integer
+        sellerName:
+          type: string
+        material:
+          type: string
+        grade:
+          type: string
+        remainingQuantityTons:
+          type: number
+        askPricePerTon:
+          type: number
+        availableUntil:
+          type: string
+        status:
+          type: string
+          enum: [open, closed]
+        matchScore:
+          type: number
+      required: [id, sellerId, sellerName, material, grade, remainingQuantityTons, askPricePerTon, availableUntil, status, matchScore]
+
+    SellerSummary:
+      type: object
+      properties:
+        totalListings:
+          type: integer
+        openListings:
+          type: integer
+        closedListings:
+          type: integer
+        pendingShipments:
+          type: integer
+        missedDeliveries:
+          type: integer
+        totalRevenue:
+          type: number
+        activeEscrowValue:
+          type: number
+        blacklisted:
+          type: boolean
+      required: [totalListings, openListings, closedListings, pendingShipments, missedDeliveries, totalRevenue, activeEscrowValue, blacklisted]
+
+    # ─── DEMAND ───
+    Demand:
+      type: object
+      properties:
+        id:
+          type: integer
+        buyerId:
+          type: integer
+        material:
+          type: string
+        grade:
+          type: string
+        quantityNeededTons:
+          type: number
+        remainingQuantityTons:
+          type: number
+        minPricePerTon:
+          type: number
+        maxPricePerTon:
+          type: number
+        status:
+          type: string
+          enum: [open, deleted]
+        createdAt:
+          type: string
+      required: [id, buyerId, material, grade, quantityNeededTons, remainingQuantityTons, minPricePerTon, maxPricePerTon, status, createdAt]
+
+    DemandInput:
+      type: object
+      properties:
+        material:
+          type: string
+        grade:
+          type: string
+        quantityNeededTons:
+          type: number
+        minPricePerTon:
+          type: number
+        maxPricePerTon:
+          type: number
+      required: [material, grade, quantityNeededTons, minPricePerTon, maxPricePerTon]
+
+    DemandDeleteConfirm:
+      type: object
+      properties:
+        confirmCascade:
+          type: boolean
+          description: Must be true when live allocations exist; confirms user accepts cascading cancellations/refunds
+      required: [confirmCascade]
+
+    DemandDeleteResult:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        cancelledAllocations:
+          type: integer
+        refundedAmount:
+          type: number
+      required: [deleted, cancelledAllocations, refundedAmount]
+
+    LiveAllocationCheck:
+      type: object
+      properties:
+        hasLiveAllocations:
+          type: boolean
+        liveCount:
+          type: integer
+        estimatedRefundAmount:
+          type: number
+      required: [hasLiveAllocations, liveCount, estimatedRefundAmount]
+
+    BuyerSummary:
+      type: object
+      properties:
+        totalDemands:
+          type: integer
+        openDemands:
+          type: integer
+        activeAllocations:
+          type: integer
+        completedAllocations:
+          type: integer
+        totalEscrowed:
+          type: number
+        totalSpent:
+          type: number
+        pendingDisputeCount:
+          type: integer
+      required: [totalDemands, openDemands, activeAllocations, completedAllocations, totalEscrowed, totalSpent, pendingDisputeCount]
+
+    # ─── ALLOCATION ───
+    Allocation:
+      type: object
+      properties:
+        id:
+          type: integer
+        demandId:
+          type: integer
+        listingId:
+          type: integer
+        quantity:
+          type: number
+        pricePerTon:
+          type: number
+        escrowAmount:
+          type: number
+        sellerPayout:
+          type: ["number", "null"]
+        deliveryDeadline:
+          type: string
+        status:
+          type: string
+          enum: [reserved, escrowed, shipped, completed, disputed, resolved, refunded, cancelled, failed_refunded]
+        disputeReason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, demandId, listingId, quantity, pricePerTon, escrowAmount, deliveryDeadline, status, disputeReason, createdAt]
+
+    AllocationDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        demandId:
+          type: integer
+        listingId:
+          type: integer
+        quantity:
+          type: number
+        pricePerTon:
+          type: number
+        escrowAmount:
+          type: number
+        sellerPayout:
+          type: ["number", "null"]
+        deliveryDeadline:
+          type: string
+        status:
+          type: string
+          enum: [reserved, escrowed, shipped, completed, disputed, resolved, refunded, cancelled, failed_refunded]
+        disputeReason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        listing:
+          $ref: "#/components/schemas/Listing"
+        demand:
+          $ref: "#/components/schemas/Demand"
+        buyerName:
+          type: string
+        sellerName:
+          type: string
+      required: [id, demandId, listingId, quantity, pricePerTon, escrowAmount, deliveryDeadline, status, disputeReason, createdAt, listing, demand, buyerName, sellerName]
+
+    AllocationInput:
+      type: object
+      properties:
+        demandId:
+          type: integer
+        listingId:
+          type: integer
+        quantity:
+          type: number
+        deliveryDeadline:
+          type: ["string", "null"]
+      required: [demandId, listingId, quantity]
+
+    DisputeInput:
+      type: object
+      properties:
+        reason:
+          type: string
+      required: [reason]
+
+    DisputeResolution:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [release_to_seller, refund_to_buyer]
+      required: [action]
+
+    # ─── ADMIN ───
+    AdminSeller:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        missedDeliveryCount:
+          type: integer
+        blacklisted:
+          type: boolean
+        totalListings:
+          type: integer
+        openListings:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, userId, name, email, missedDeliveryCount, blacklisted, totalListings, openListings, createdAt]
+
+    BlacklistToggle:
+      type: object
+      properties:
+        blacklisted:
+          type: boolean
+      required: [blacklisted]
+
+    AdminSummary:
+      type: object
+      properties:
+        totalSellers:
+          type: integer
+        blacklistedSellers:
+          type: integer
+        totalBuyers:
+          type: integer
+        openListings:
+          type: integer
+        openDemands:
+          type: integer
+        activeAllocations:
+          type: integer
+        pendingDisputes:
+          type: integer
+        totalEscrowed:
+          type: number
+        totalCompletedValue:
+          type: number
+      required: [totalSellers, blacklistedSellers, totalBuyers, openListings, openDemands, activeAllocations, pendingDisputes, totalEscrowed, totalCompletedValue]
+
+    # ─── PRICE TERMINAL ───
+    PtMaterial:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [ferrous, non_ferrous]
+        grade:
+          type: string
+        active:
+          type: boolean
+        displayOrder:
+          type: integer
+      required: [id, name, type, grade, active, displayOrder]
+
+    PriceCalcDetail:
+      type: object
+      properties:
+        baseRateInr:
+          type: number
+          description: LME/Mandi base converted to INR/kg
+        forexRate:
+          type: ["number", "null"]
+          description: USD/INR rate used (non-ferrous only)
+        lmePriceUsd:
+          type: ["number", "null"]
+          description: LME cash price USD/tonne (non-ferrous only)
+        gradeDiscountFactor:
+          type: ["number", "null"]
+          description: Grade discount multiplier (non-ferrous only)
+        localAdjustmentInr:
+          type: ["number", "null"]
+          description: Local ±₹/kg adjustment
+        gradeSpreadInr:
+          type: ["number", "null"]
+          description: Grade spread ₹/kg (ferrous only)
+        ifDemandPremiumInr:
+          type: ["number", "null"]
+          description: IF demand premium ₹/kg (ferrous only)
+        logisticsCostInr:
+          type: ["number", "null"]
+          description: Logistics deduction ₹/kg (ferrous only)
+        mandiReferenceRateInr:
+          type: ["number", "null"]
+          description: Mandi Gobindgarh reference ₹/kg (ferrous only)
+      required: [baseRateInr]
+
+    PriceRow:
+      type: object
+      properties:
+        materialId:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [ferrous, non_ferrous]
+        grade:
+          type: string
+        city:
+          type: string
+        rateInrPerKg:
+          type: number
+        changeInr:
+          type: number
+        changePct:
+          type: number
+        dayHighInr:
+          type: number
+        dayLowInr:
+          type: number
+        lastUpdated:
+          type: string
+        calcDetail:
+          $ref: "#/components/schemas/PriceCalcDetail"
+        priceSource:
+          type: string
+          enum: [live, mock]
+          description: "live = LME rate from a live API; mock = built-in reference values"
+        lmeSyncedAt:
+          type: string
+          description: "ISO timestamp of when the LME rate was last fetched/refreshed"
+      required: [materialId, name, type, grade, city, rateInrPerKg, changeInr, changePct, dayHighInr, dayLowInr, lastUpdated, calcDetail, priceSource, lmeSyncedAt]
+
+    PriceHistoryPoint:
+      type: object
+      properties:
+        recordedAt:
+          type: string
+        priceInrPerKg:
+          type: number
+      required: [recordedAt, priceInrPerKg]
+
+    ForexRate:
+      type: object
+      properties:
+        usdInr:
+          type: number
+        source:
+          type: string
+        cachedAt:
+          type: string
+      required: [usdInr, source, cachedAt]
+
+    LmeRates:
+      type: object
+      properties:
+        source:
+          type: string
+        isMock:
+          type: boolean
+        rates:
+          type: object
+          additionalProperties:
+            type: number
+        updatedAt:
+          type: string
+      required: [source, isMock, rates, updatedAt]
+
+    NonFerrousConfig:
+      type: object
+      properties:
+        id:
+          type: integer
+        materialId:
+          type: integer
+        materialName:
+          type: string
+        grade:
+          type: string
+        city:
+          type: string
+        gradeDiscountFactor:
+          type: number
+          description: Multiplier e.g. 0.88 = 88% of LME
+        localAdjustmentInr:
+          type: number
+          description: "±₹/kg local market adjustment"
+      required: [id, materialId, materialName, grade, city, gradeDiscountFactor, localAdjustmentInr]
+
+    NonFerrousConfigUpdate:
+      type: object
+      properties:
+        gradeDiscountFactor:
+          type: number
+        localAdjustmentInr:
+          type: number
+
+    FerrousConfig:
+      type: object
+      properties:
+        id:
+          type: integer
+        materialId:
+          type: integer
+        materialName:
+          type: string
+        grade:
+          type: string
+        city:
+          type: string
+        mandiReferenceRateInr:
+          type: number
+          description: Mandi Gobindgarh reference ₹/kg
+        mandiUpdatedAt:
+          type: ["string", "null"]
+        gradeSpreadInr:
+          type: number
+          description: "Grade differential ±₹/kg"
+        ifDemandPremiumInr:
+          type: number
+          description: Induction furnace demand seasonal premium ₹/kg
+        logisticsCostInr:
+          type: number
+          description: Logistics deduction ₹/kg
+      required: [id, materialId, materialName, grade, city, mandiReferenceRateInr, mandiUpdatedAt, gradeSpreadInr, ifDemandPremiumInr, logisticsCostInr]
+
+    FerrousConfigUpdate:
+      type: object
+      properties:
+        gradeSpreadInr:
+          type: number
+        ifDemandPremiumInr:
+          type: number
+        logisticsCostInr:
+          type: number
+
+    MandiRateUpdate:
+      type: object
+      properties:
+        mandiReferenceRateInr:
+          type: number
+      required: [mandiReferenceRateInr]

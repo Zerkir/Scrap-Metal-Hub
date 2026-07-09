@@ -1,0 +1,58 @@
+Build a two-sided B2B marketplace web app for scrap metal trading.
+
+CORE ENTITIES:
+- Sellers: name, missedDeliveryCount (integer, default 0), blacklisted (boolean, default false).
+- Listings (created by sellers): material, quality/grade, quantity available (tons),
+  asking price per ton, available-until date, status (open/closed).
+  A blacklisted seller's open listings are immediately excluded from all matching
+  and hidden from buyer views, but not deleted.
+- Demands (created by buyers): material, quality/grade, quantity needed (tons),
+  minimum price willing to pay, maximum price willing to pay, status (open/deleted).
+  Demands stay open indefinitely; remaining quantity decreases as allocations are
+  fulfilled. Buyer can delete a demand manually at any time, EXCEPT: if any
+  allocation under it is reserved/escrowed/shipped, deletion must first
+  auto-cancel reservations and auto-refund escrowed amounts, with a confirmation
+  prompt, before proceeding.
+- Allocations (links a demand to a listing): quantity, price (= listing's ask price),
+  deliveryDeadline (date, set at the moment of reservation — buyer and seller agree
+  one; default to 14 days from reservation if not specified), status
+  (reserved → escrowed → shipped → completed, or disputed → resolved/refunded,
+  or cancelled, or failed_refunded).
+
+MATCHING ALGORITHM:
+- For a given demand: open listings, matching material, askPrice <= demand.maxPrice,
+  from sellers where blacklisted = false. Sort by price ascending.
+- Buyer reserves any quantity up to what's left on the listing and on their demand,
+  across as many listings as they like, paying each seller's actual listed price.
+- Reserving decrements listing remaining quantity; cancelling (pre-escrow only)
+  returns it.
+
+ESCROW STATE MACHINE (simulated — do not integrate real payments yet):
+1. reserved: quantity locked, no money moved, deliveryDeadline set.
+2. escrowed: buyer funds it — amount = quantity × price × 1.01.
+3. shipped: seller marks it shipped.
+4. completed: buyer confirms receipt. Seller payout = quantity × price × 0.99.
+5. failed_refunded: if deliveryDeadline passes while status is still reserved or
+   escrowed (never shipped) and no dispute is open — auto-refund the buyer in full,
+   set status to failed_refunded, and increment that seller's missedDeliveryCount
+   by 1. Check this whenever any dashboard loads (no cron needed yet).
+6. disputed: either party flags reserved/escrowed/shipped allocations with a
+   reason, scoped to that single allocation.
+7. Admin resolves disputes: release to seller (→ completed) or refund to buyer
+   (→ refunded, and increment seller's missedDeliveryCount).
+
+ROLES / VIEWS:
+- Buyer dashboard: post/delete demand, browse ranked matches, reserve, fund escrow,
+  confirm receipt, raise disputes.
+- Seller dashboard: post/close listings, see own missedDeliveryCount, see incoming
+  allocations, mark shipped, raise disputes.
+- Admin dashboard: dispute resolution queue, full seller list sorted by
+  missedDeliveryCount, and a manual "Blacklist this seller" toggle per seller.
+
+REQUIREMENTS:
+- Real user accounts and login, persistent database, full backend validation
+  (can't reserve more than remaining quantity, can't ship before escrow funded,
+  can't confirm before shipped, can't delete a demand with live allocations
+  without cascading refunds first, blacklisted sellers can't create new listings).
+- Leave clearly marked integration points for a real payment gateway with
+  escrow/nodal account support (Razorpay Route or Cashfree) — do not move real money.

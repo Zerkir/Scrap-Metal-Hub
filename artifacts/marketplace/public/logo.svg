@@ -1,0 +1,6 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="200" height="200" fill="#0C1017"/>
+<path d="M40 160V40L100 100L160 40V160" stroke="#F97316" stroke-width="16" stroke-linejoin="miter"/>
+<path d="M70 70L130 130" stroke="#F97316" stroke-width="16" stroke-linejoin="miter"/>
+<path d="M130 70L70 130" stroke="#F97316" stroke-width="16" stroke-linejoin="miter"/>
+</svg>

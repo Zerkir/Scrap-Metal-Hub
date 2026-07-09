@@ -1,0 +1,64 @@
+Build a web-based scrap metal price terminal, styled like a stock market ticker/exchange interface 
+(think Bloomberg Terminal or NSE/BSE live market watch, but for scrap metal). This is VIEW-ONLY — 
+no buying, selling, or trading functionality yet. Just live price display.
+
+CONTEXT
+This is for a scrap metal trading business based in Hyderabad, Telangana, India. The primary user 
+base is scrap traders, yard owners, and buyers in Hyderabad/Telangana, so default all location-based 
+views to Hyderabad, but allow other Indian cities to be added later.
+
+CORE FUNCTIONALITY
+
+1. PRICE CALCULATION ENGINE (backend)
+   Two separate pricing models:
+
+   A) NON-FERROUS METALS (Copper, Aluminium, Lead, Zinc, Nickel)
+      Formula: Yard Rate (INR/kg) = (LME_Cash_Price_USD_per_tonne × USD_INR_rate / 1000) 
+               × Grade_Discount_Factor ± Local_Adjustment
+      
+      - Pull live LME cash settlement prices per metal (need an external metals price API — 
+        flag this as a required integration, use a placeholder/mock data function until an 
+        API key is provided)
+      - Pull live USD/INR forex rate (use a free forex API)
+      - Grade_Discount_Factor: a configurable percentage per material+grade combination, 
+        stored in an editable config table (NOT hardcoded), e.g.:
+          Copper Millberry: 85-92% of LME copper cash
+          Aluminium UBC (cans): 60-70% of LME aluminium
+          Insulated Copper Wire: lower, separately configurable
+          (build the table with these as starting defaults, but make every value editable 
+          via an admin panel)
+      - Local_Adjustment: a manual ± ₹/kg override field per material, editable by admin, 
+        representing local Hyderabad market conditions
+
+   B) FERROUS METALS (MS Shredded, HMS 1&2, Turnings, Stainless Steel scrap)
+      Formula: Yard Rate (INR/kg) = Mandi_Gobindgarh_Reference_Rate + Grade_Spread 
+               ± Induction_Furnace_Demand_Premium − Logistics_Cost_to_Mill
+      
+      - Mandi_Gobindgarh_Reference_Rate: manually input/updated field (no reliable free API 
+        for this — build an admin input form to update this daily)
+      - Grade_Spread: configurable ₹/kg differential per grade, editable table
+      - Induction_Furnace_Demand_Premium: manual seasonal adjustment field, admin-editable
+      - Logistics_Cost_to_Mill: configurable per-material deduction
+
+   All formula inputs (discount factors, spreads, adjustments) must live in an editable 
+   admin/config screen — NOT hardcoded in the calculation logic. This data will be 
+   recalibrated regularly against real yard quotes.
+
+2. TERMINAL UI (frontend) — stock exchange aesthetic
+   - Dark theme, monospace/tabular numeric font, exchange-style layout
+   - Top ticker tape: scrolling horizontal strip showing all materials with current rate 
+     and change indicator (green up arrow / red down arrow / flat), auto-scrolling, 
+     continuously updating
+   - Main table view: rows = materials (grouped by Ferrous / Non-Ferrous), columns = 
+     Material Name, Grade, Current Rate (₹/kg), Change (₹ and %), Day High, Day Low, 
+     Last Updated timestamp
+   - Click any row to expand a detail panel: shows the calculation breakdown (base price, 
+     forex, discount factor, adjustments applied) — full transparency into how the number 
+     was derived, plus a simple line sparkline chart of that material's rate over the last 
+     7/30 days
+   - City selector dropdown, defaulted to "Hyderabad" — city selection should (for now) just 
+     apply the Local_Adjustment / Logistics_Cost_to_Mill values relevant to that city; 
+     Hyderabad should be the only fully populated city at launch
+   - "VIEW ONLY — Trading Coming Soon" banner or badge somewhere visible but not intrusive, 
+     so it's clear this isn't transactional yet
+   - Color coding: green for price increase since previous update, red for decrease,

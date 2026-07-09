@@ -1,0 +1,224 @@
+import { Router, type IRouter } from "express";
+import { eq, desc, inArray } from "drizzle-orm";
+import {
+  db,
+  usersTable,
+  sellerProfilesTable,
+  listingsTable,
+  allocationsTable,
+  demandsTable,
+} from "@workspace/db";
+import {
+  AdminToggleBlacklistParams,
+  AdminToggleBlacklistBody,
+  AdminToggleBlacklistResponse,
+  AdminListSellersResponse,
+  AdminListDisputesResponse,
+  AdminResolveDisputeParams,
+  AdminResolveDisputeBody,
+  AdminResolveDisputeResponse,
+  AdminGetSummaryResponse,
+} from "@workspace/api-zod";
+import { requireAuth, requireAdmin, type AuthenticatedRequest } from "../middlewares/requireAuth";
+import { checkAndFailExpiredAllocations } from "../lib/deadlineCheck";
+
+const router: IRouter = Router();
+
+function mapAlloc(a: typeof allocationsTable.$inferSelect) {
+  return {
+    id: a.id,
+    demandId: a.demandId,
+    listingId: a.listingId,
+    quantity: parseFloat(a.quantity),
+    pricePerTon: parseFloat(a.pricePerTon),
+    escrowAmount: parseFloat(a.escrowAmount),
+    sellerPayout: a.sellerPayout ? parseFloat(a.sellerPayout) : null,
+    deliveryDeadline: a.deliveryDeadline instanceof Date ? a.deliveryDeadline.toISOString() : a.deliveryDeadline,
+    status: a.status,
+    disputeReason: a.disputeReason ?? null,
+    createdAt: a.createdAt instanceof Date ? a.createdAt.toISOString() : a.createdAt,
+  };
+}
+
+async function mapAllocDetail(a: typeof allocationsTable.$inferSelect) {
+  const [listing] = await db.select().from(listingsTable).where(eq(listingsTable.id, a.listingId));
+  const [demand] = await db.select().from(demandsTable).where(eq(demandsTable.id, a.demandId));
+  const [buyer] = await db.select().from(usersTable).where(eq(usersTable.id, demand?.buyerId ?? 0));
+  const [seller] = await db.select().from(usersTable).where(eq(usersTable.id, listing?.sellerId ?? 0));
+  return {
+    ...mapAlloc(a),
+    listing: listing
+      ? {
+          id: listing.id,
+          sellerId: listing.sellerId,
+          sellerName: seller?.name ?? "",
+          material: listing.material,
+          grade: listing.grade,
+          quantityTons: parseFloat(listing.quantityTons),
+          remainingQuantityTons: parseFloat(listing.remainingQuantityTons),
+          askPricePerTon: parseFloat(listing.askPricePerTon),
+          availableUntil: listing.availableUntil instanceof Date ? listing.availableUntil.toISOString() : listing.availableUntil,
+          status: listing.status,
+          createdAt: listing.createdAt instanceof Date ? listing.createdAt.toISOString() : listing.createdAt,
+        }
+      : null,
+    demand: demand
+      ? {
+          id: demand.id,
+          buyerId: demand.buyerId,
+          material: demand.material,
+          grade: demand.grade,
+          quantityNeededTons: parseFloat(demand.quantityNeededTons),
+          remainingQuantityTons: parseFloat(demand.remainingQuantityTons),
+          minPricePerTon: parseFloat(demand.minPricePerTon),
+          maxPricePerTon: parseFloat(demand.maxPricePerTon),
+          status: demand.status,
+          createdAt: demand.createdAt instanceof Date ? demand.createdAt.toISOString() : demand.createdAt,
+        }
+      : null,
+    buyerName: buyer?.name ?? "",
+    sellerName: seller?.name ?? "",
+  };
+}
+
+router.get("/admin/sellers", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+  const profiles = await db
+    .select()
+    .from(sellerProfilesTable)
+    .orderBy(desc(sellerProfilesTable.missedDeliveryCount));
+
+  const result = await Promise.all(
+    profiles.map(async (p) => {
+      const [user] = await db.select().from(usersTable).where(eq(usersTable.id, p.userId));
+      const listings = await db.select().from(listingsTable).where(eq(listingsTable.sellerId, p.userId));
+      return {
+        id: p.id,
+        userId: p.userId,
+        name: user?.name ?? "",
+        email: user?.email ?? "",
+        missedDeliveryCount: p.missedDeliveryCount,
+        blacklisted: p.blacklisted,
+        totalListings: listings.length,
+        openListings: listings.filter((l) => l.status === "open").length,
+        createdAt: user?.createdAt instanceof Date ? user.createdAt.toISOString() : String(user?.createdAt ?? ""),
+      };
+    }),
+  );
+
+  res.json(AdminListSellersResponse.parse(result));
+});
+
+router.patch("/admin/sellers/:id/blacklist", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = AdminToggleBlacklistParams.safeParse({ id: parseInt(raw, 10) });
+  if (!params.success) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const parsed = AdminToggleBlacklistBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+
+  const [profile] = await db
+    .update(sellerProfilesTable)
+    .set({ blacklisted: parsed.data.blacklisted })
+    .where(eq(sellerProfilesTable.id, params.data.id))
+    .returning();
+  if (!profile) { res.status(404).json({ error: "Seller profile not found" }); return; }
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, profile.userId));
+  const listings = await db.select().from(listingsTable).where(eq(listingsTable.sellerId, profile.userId));
+
+  res.json(
+    AdminToggleBlacklistResponse.parse({
+      id: profile.id,
+      userId: profile.userId,
+      name: user?.name ?? "",
+      email: user?.email ?? "",
+      missedDeliveryCount: profile.missedDeliveryCount,
+      blacklisted: profile.blacklisted,
+      totalListings: listings.length,
+      openListings: listings.filter((l) => l.status === "open").length,
+      createdAt: user?.createdAt instanceof Date ? user.createdAt.toISOString() : String(user?.createdAt ?? ""),
+    }),
+  );
+});
+
+router.get("/admin/disputes", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+  await checkAndFailExpiredAllocations();
+  const disputed = await db.select().from(allocationsTable).where(eq(allocationsTable.status, "disputed"));
+  const detailed = await Promise.all(disputed.map(mapAllocDetail));
+  res.json(AdminListDisputesResponse.parse(detailed));
+});
+
+router.post("/admin/allocations/:id/resolve", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = AdminResolveDisputeParams.safeParse({ id: parseInt(raw, 10) });
+  if (!params.success) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const parsed = AdminResolveDisputeBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+
+  const [alloc] = await db.select().from(allocationsTable).where(eq(allocationsTable.id, params.data.id));
+  if (!alloc) { res.status(404).json({ error: "Allocation not found" }); return; }
+  if (alloc.status !== "disputed") { res.status(400).json({ error: "Allocation is not disputed" }); return; }
+
+  let newStatus: "resolved" | "refunded";
+  if (parsed.data.action === "release_to_seller") {
+    newStatus = "resolved";
+  } else {
+    newStatus = "refunded";
+    // Increment seller's missedDeliveryCount
+    const [listing] = await db.select().from(listingsTable).where(eq(listingsTable.id, alloc.listingId));
+    if (listing) {
+      const [profile] = await db.select().from(sellerProfilesTable).where(eq(sellerProfilesTable.userId, listing.sellerId));
+      if (profile) {
+        await db
+          .update(sellerProfilesTable)
+          .set({ missedDeliveryCount: profile.missedDeliveryCount + 1 })
+          .where(eq(sellerProfilesTable.id, profile.id));
+      }
+    }
+  }
+
+  const [updated] = await db
+    .update(allocationsTable)
+    .set({ status: newStatus })
+    .where(eq(allocationsTable.id, alloc.id))
+    .returning();
+
+  res.json(AdminResolveDisputeResponse.parse(mapAlloc(updated)));
+});
+
+router.get("/admin/summary", requireAuth, requireAdmin, async (req, res): Promise<void> => {
+  await checkAndFailExpiredAllocations();
+
+  const sellers = await db.select().from(sellerProfilesTable);
+  const buyers = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.role, "buyer"));
+  const listings = await db.select().from(listingsTable);
+  const demands = await db.select().from(demandsTable);
+  const allocs = await db.select().from(allocationsTable);
+
+  const totalEscrowed = allocs
+    .filter((a) => a.status === "escrowed")
+    .reduce((s, a) => s + parseFloat(a.escrowAmount), 0);
+  const totalCompletedValue = allocs
+    .filter((a) => a.status === "completed" && a.sellerPayout)
+    .reduce((s, a) => s + parseFloat(a.sellerPayout!), 0);
+
+  res.json(
+    AdminGetSummaryResponse.parse({
+      totalSellers: sellers.length,
+      blacklistedSellers: sellers.filter((s) => s.blacklisted).length,
+      totalBuyers: buyers.length,
+      openListings: listings.filter((l) => l.status === "open").length,
+      openDemands: demands.filter((d) => d.status === "open").length,
+      activeAllocations: allocs.filter((a) => ["reserved", "escrowed", "shipped"].includes(a.status)).length,
+      pendingDisputes: allocs.filter((a) => a.status === "disputed").length,
+      totalEscrowed,
+      totalCompletedValue,
+    }),
+  );
+});
+
+export default router;
