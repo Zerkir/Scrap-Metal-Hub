@@ -6,7 +6,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { FileText, Plus, Anchor, AlertTriangle, ArrowRight, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ActivityCounter } from "@/components/market/ActivityCounter";
+import { MarketIntelligencePanel } from "@/components/market/MarketIntelligencePanel";
 import { downloadListingsCsv } from "@/lib/csv-export";
 
 export default function BuyerDashboard() {
@@ -22,13 +22,7 @@ export default function BuyerDashboard() {
 
   return (
     <AppLayout title="Buyer Operations">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {demands && demands.filter((d) => d.status === "open").length > 0 &&
-            Array.from(new Set(demands.filter((d) => d.status === "open").map((d) => d.material))).map((material) => (
-              <ActivityCounter key={material} material={material} side="sellers" label={`sellers active for ${material}`} />
-            ))}
-        </div>
+      <div className="mb-6 flex items-center justify-end">
         <Button variant="outline" size="sm" onClick={handleExport} className="rounded-none font-mono text-xs uppercase tracking-wider">
           <Download className="h-3.5 w-3.5 mr-2" /> Export Listings CSV
         </Button>
@@ -53,6 +47,13 @@ export default function BuyerDashboard() {
           />
         </div>
       ) : null}
+
+      <MarketIntelligencePanel
+        isLoading={isLoadingDemands}
+        options={(demands ?? [])
+          .filter((d) => d.status === "open")
+          .map((d) => ({ material: d.material, grade: d.grade }))}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Recent Demands */}
