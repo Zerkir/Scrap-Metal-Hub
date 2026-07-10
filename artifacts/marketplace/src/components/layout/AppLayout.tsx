@@ -1,8 +1,19 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { useGetMe, useAdminAuthLogout, useAdminAuthMe } from "@workspace/api-client-react";
+import {
+  useGetMe,
+  useAdminAuthLogout,
+  useAdminAuthMe,
+} from "@workspace/api-client-react";
 import { useClerk } from "@clerk/react";
-import { LogOut, LayoutDashboard, FileText, Anchor, User, Globe } from "lucide-react";
+import {
+  LogOut,
+  LayoutDashboard,
+  FileText,
+  Anchor,
+  User,
+  Globe,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useActiveRole } from "@/contexts/ActiveRoleContext";
 import { useAdminMode, type AdminMode } from "@/contexts/AdminModeContext";
@@ -51,14 +62,22 @@ function AdminAppLayout({ children, title }: LayoutProps) {
       <aside className="w-full md:w-64 bg-sidebar border-r border-sidebar-border flex flex-col shrink-0">
         <div className="h-16 flex items-center px-6 border-b border-sidebar-border">
           <span className="flex items-center gap-2 text-primary font-bold text-xl tracking-tight">
-            <img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/logo.svg`} alt="MetalX Logo" className="h-6 w-6" />
+            <img
+              src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/logo.svg`}
+              alt="MetalX Logo"
+              className="h-6 w-6"
+            />
             METALX
           </span>
         </div>
 
         <div className="p-4 border-b border-sidebar-border bg-sidebar-accent/50">
-          <div className="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1">FOUNDER</div>
-          <div className="font-semibold text-sm truncate">{session?.email || "..."}</div>
+          <div className="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1">
+            FOUNDER
+          </div>
+          <div className="font-semibold text-sm truncate">
+            {session?.email || "..."}
+          </div>
           <div className="flex items-center mt-2">
             <span className="inline-block px-2 py-0.5 bg-primary/20 text-primary border border-primary/30 text-[10px] uppercase font-mono tracking-wider">
               ADMIN
@@ -68,7 +87,9 @@ function AdminAppLayout({ children, title }: LayoutProps) {
 
         {/* 3-mode switcher */}
         <div className="p-3 border-b border-sidebar-border flex flex-col gap-1">
-          <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider mb-1 px-1">View Mode</div>
+          <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider mb-1 px-1">
+            View Mode
+          </div>
           {modes.map((m) => (
             <button
               key={m.value}
@@ -110,10 +131,16 @@ function AdminAppLayout({ children, title }: LayoutProps) {
           <Button
             variant="ghost"
             className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-sidebar-accent rounded-none h-10 px-3"
-            onClick={() => logout.mutate(undefined, { onSuccess: () => navigate("/admin-login") })}
+            onClick={() =>
+              logout.mutate(undefined, {
+                onSuccess: () => navigate("/admin-login"),
+              })
+            }
           >
             <LogOut className="w-4 h-4 mr-2" />
-            <span className="font-mono text-xs uppercase tracking-wider">Terminate Session</span>
+            <span className="font-mono text-xs uppercase tracking-wider">
+              Terminate Session
+            </span>
           </Button>
         </div>
       </aside>
@@ -166,16 +193,27 @@ function TraderAppLayout({ children, title }: LayoutProps) {
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-sidebar border-r border-sidebar-border flex flex-col shrink-0">
         <div className="h-16 flex items-center px-6 border-b border-sidebar-border">
-          <Link href="/" className="flex items-center gap-2 text-primary font-bold text-xl tracking-tight">
-            <img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/logo.svg`} alt="MetalX Logo" className="h-6 w-6" />
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-primary font-bold text-xl tracking-tight"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/logo.svg`}
+              alt="MetalX Logo"
+              className="h-6 w-6"
+            />
             METALX
           </Link>
         </div>
 
         {/* Operator identity */}
         <div className="p-4 border-b border-sidebar-border bg-sidebar-accent/50">
-          <div className="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1">OPERATOR</div>
-          <div className="font-semibold text-sm truncate">{user?.name || user?.email || "Unknown"}</div>
+          <div className="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1">
+            OPERATOR
+          </div>
+          <div className="font-semibold text-sm truncate">
+            {user?.name || user?.email || "Unknown"}
+          </div>
           <div className="flex items-center mt-2">
             <span className="inline-block px-2 py-0.5 bg-primary/20 text-primary border border-primary/30 text-[10px] uppercase font-mono tracking-wider">
               {displayRole}
@@ -218,10 +256,16 @@ function TraderAppLayout({ children, title }: LayoutProps) {
           <Button
             variant="ghost"
             className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-sidebar-accent rounded-none h-10 px-3"
-            onClick={() => signOut({ redirectUrl: import.meta.env.BASE_URL.replace(/\/$/, "") || "/" })}
+            onClick={() =>
+              signOut({
+                redirectUrl: import.meta.env.BASE_URL.replace(/\/$/, "") || "/",
+              })
+            }
           >
             <LogOut className="w-4 h-4 mr-2" />
-            <span className="font-mono text-xs uppercase tracking-wider">Terminate Session</span>
+            <span className="font-mono text-xs uppercase tracking-wider">
+              Terminate Session
+            </span>
           </Button>
         </div>
       </aside>
@@ -233,9 +277,7 @@ function TraderAppLayout({ children, title }: LayoutProps) {
           <NotificationBell />
         </header>
         <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-          <div className="mx-auto max-w-6xl">
-            {children}
-          </div>
+          <div className="mx-auto max-w-6xl">{children}</div>
         </div>
       </main>
     </div>
